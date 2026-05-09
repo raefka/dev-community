@@ -1,0 +1,75 @@
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { SignupDto } from './dtos/signup.dto';
+import { LoginDto } from './dtos/login.dto';
+import bcrypt from 'bcrypt';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+
+
+@Injectable()
+export class AuthService {
+    constructor(private prisma: PrismaService,private jwtService: JwtService, private configService: ConfigService) {}
+    async create(signupData: SignupDto) {
+    const emailInUse = await this.prisma.user.findUnique({where: { email: signupData.email } });
+    if(emailInUse){
+      throw new BadRequestException('Email already in use');
+    }
+    const hashedPassword = await bcrypt.hash(signupData.password, 10);
+    return this.prisma.user.create({ data: { ...signupData, password: hashedPassword } });
+  }
+
+  async login(loginData: LoginDto){
+    const user = await this.prisma.user.findUnique({ where: { email: loginData.email } });
+    if(!user){
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    const isMatch = await bcrypt.compare(loginData.password, user.password);
+    if(!isMatch){
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    
+    return this.generateUserTokens(user.id,user.email);
+
+  }
+
+  async refreshTokens(userId:number,email:string){
+      const storedToken = await this.prisma.refreshToken.findUnique({ where: { userId, expiryDate: { gt: new Date() } } });
+
+      if(!storedToken){
+        throw new UnauthorizedException('Invalid refresh token');
+      }
+
+      return this.generateUserTokens(userId,email);
+
+  }
+
+  async generateUserTokens(userId:number,email:string){
+    const payload = { sub: userId, email };
+
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(payload, {
+        secret: this.configService.get<string>('JWT_SECRET'),
+        expiresIn: ('1h'),
+      }),
+      this.jwtService.signAsync(payload, {
+        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+        expiresIn: ('7d'),
+      }),
+    ]);
+    
+    await this.storeRefreshToken(refreshToken,userId);
+    return {
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  async storeRefreshToken(token:string,userId:number) {
+    const expiryDate = new Date();
+    expiryDate.setDate(expiryDate.getDate() + 7);
+    const encryptedRefreshToken = await bcrypt.hash(token, 10);
+    
+    await this.prisma.refreshToken.create({data:{ token: encryptedRefreshToken, userId ,expiryDate}})
+  }
+}

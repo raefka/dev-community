@@ -8,19 +8,37 @@ import { UsersController } from './users/users.controller';
 import { UsersModule } from './users/users.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { AuthService } from './auth/auth.service';
+import { AuthController } from './auth/auth.controller';
+import { AuthModule } from './auth/auth.module';
 import config from './config/config';
 
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, cache:true, load: [config] }),JwtModule.registerAsync({
-    imports: [ConfigModule],
-    useFactory: async (config) =>({
-      secret: config.get('JWT_SECRET')
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      load: [config],
     }),
-    global: true,
-    inject: [ConfigService]
-  }),PrismaModule, UsersModule],
-  controllers: [AppController, UsersController],
-  providers: [AppService, PrismaService, UsersService],
+
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      global: true,
+
+      inject: [ConfigService],
+
+      useFactory: async (configService: ConfigService) => ({
+        secret: configService.get<string>('jwt.secret'),
+        refreshSecret: configService.get<string>('jwt.refreshSecret'),
+      }),
+    }),
+
+    PrismaModule,
+    UsersModule,
+    AuthModule,
+  ],
+  controllers: [AppController, UsersController, AuthController],
+  providers: [AppService, PrismaService, UsersService, AuthService],
 })
 export class AppModule {}

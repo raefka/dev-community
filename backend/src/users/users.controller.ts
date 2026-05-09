@@ -6,11 +6,12 @@ import {
   Param,
   Body,
   ParseIntPipe,
+  UseGuards,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { SignupDto } from './dtos/signup.dto';
-import { LoginDto } from './dtos/login.dto';
+import { AuthGuard } from './guards/auth.guard';
 
+@UseGuards(AuthGuard)
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
@@ -25,15 +26,7 @@ export class UsersController {
     return this.usersService.findOne(id);
   }
 
-  @Post('signup')
-  async signUp(@Body() signupData: SignupDto) {
-    return this.usersService.create(signupData);
-  }
-
-  @Post('login')
-  async login(@Body() loginData: LoginDto) {
-    return this.usersService.login(loginData);
-  }
+  
 
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
