@@ -11,6 +11,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthService } from './auth/auth.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthModule } from './auth/auth.module';
+import { EventsModule } from './events/events.module';
 import config from './config/config';
 
 
@@ -37,6 +38,7 @@ import config from './config/config';
     PrismaModule,
     UsersModule,
     AuthModule,
+    EventsModule,
   ],
   controllers: [AppController, UsersController, AuthController],
   providers: [AppService, PrismaService, UsersService, AuthService],
