@@ -1,0 +1,129 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateBookingDto } from './dtos/create-booking.dto';
+import { UpdateBookingDto } from './dtos/update-booking.dto';
+
+@Injectable()
+export class BookingService {
+  constructor(private prisma: PrismaService) {}
+
+  async create(createBookingDto: CreateBookingDto) {
+    const event = await this.prisma.events.findUnique({
+      where: {
+        id: createBookingDto.eventId,
+      },
+    });
+
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: {
+        id: createBookingDto.userId,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const existingBooking = await this.prisma.booking.findFirst({
+      where: {
+        userId: createBookingDto.userId,
+        eventId: createBookingDto.eventId,
+      },
+    });
+
+    if (existingBooking) {
+      throw new ConflictException(
+        'User already booked this event',
+      );
+    }
+
+    const bookingsCount = await this.prisma.booking.count({
+      where: {
+        eventId: createBookingDto.eventId,
+      },
+    });
+
+    if (bookingsCount >= event.nbrOfParticipants) {
+      throw new ConflictException(
+        'Event is full',
+      );
+    }
+
+    return await this.prisma.booking.create({
+      data: {
+        userId: createBookingDto.userId,
+        eventId: createBookingDto.eventId,
+      },
+      include: {
+        user: true,
+        event: true,
+      },
+    });
+  }
+
+  async findAll() {
+    return await this.prisma.booking.findMany({
+      include: {
+        user: true,
+        event: true,
+      },
+    });
+  }
+
+  async findOne(id: number) {
+    const booking = await this.prisma.booking.findUnique({
+      where: {
+        id,
+      },
+      include: {
+        user: true,
+        event: true,
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException(
+        'Booking not found',
+      );
+    }
+
+    return booking;
+  }
+
+  async update(
+    id: number,
+    updateBookingDto: UpdateBookingDto,
+  ) {
+    await this.findOne(id);
+
+    return await this.prisma.booking.update({
+      where: {
+        id,
+      },
+      data: updateBookingDto,
+      include: {
+        user: true,
+        event: true,
+      },
+    });
+  }
+
+  async remove(id: number) {
+    await this.findOne(id);
+
+    return await this.prisma.booking.delete({
+      where: {
+        id,
+      },
+    });
+  }
+}

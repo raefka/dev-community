@@ -6,14 +6,27 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Experience {
+  JUNIOR
+  INTERMEDIATE
+  SENIOR
+  LEAD
+}
+
 model User {
   id            Int            @id @default(autoincrement())
   email         String         @unique
   name          String?
   password      String
+  city          String?
+  experienceLevel Experience?
+  softSkills     String[]
+  technologies    String[]
   createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
   Events        Events[]
   refreshTokens RefreshToken?
+  Bookings       Booking[]
 }
 
 model RefreshToken {
@@ -25,6 +38,15 @@ model RefreshToken {
   userId     Int      @unique
 }
 
+model Booking {
+  id         Int      @id @default(autoincrement())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  event      Events   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId    Int
+  createdAt  DateTime @default(now())
+}
+
 model Events{
   id          Int      @id @default(autoincrement())
   title       String
@@ -34,8 +56,12 @@ model Events{
   location      String
   url           String?
   infosource    String[]
+  price         Int
+  isOnline      Boolean
+  nbrOfParticipants Int
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId        Int
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
+  Bookings       Booking[]
 }
