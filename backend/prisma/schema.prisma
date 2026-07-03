@@ -23,7 +23,7 @@ model User {
   softSkills     String[]
   technologies    String[]
   createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  updatedAt     DateTime       @default(now())
   Events        Events[]
   refreshTokens RefreshToken?
   Bookings       Booking[]

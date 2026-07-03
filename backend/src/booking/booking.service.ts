@@ -99,6 +99,32 @@ export class BookingService {
     return booking;
   }
 
+  async getBookingByUser(userId: number) {
+    try {
+      const bookings = await this.prisma.booking.findMany({
+        where:{
+          userId
+        }
+      });
+      return bookings;  
+    } catch (error) {
+      throw new NotFoundException('No bookings found for this user');
+    }
+  }
+
+  async getBookingsPerEvent(eventId: number) {
+    try {
+      const bookings = await this.prisma.booking.findMany({
+        where:{
+          eventId
+        }
+      });
+      return bookings;  
+    } catch (error) {
+      throw new NotFoundException('No bookings found for this event');
+    }
+  }
+
   async update(
     id: number,
     updateBookingDto: UpdateBookingDto,

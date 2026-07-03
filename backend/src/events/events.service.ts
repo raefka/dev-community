@@ -72,4 +72,20 @@ export class EventsService {
       },
     });
   }
+
+
+  async getEeventsByUSer(userId: number) {
+    try {
+      const events = await this.prisma.events.findMany({
+        where:{
+          userId
+        }
+      });
+      return events;  
+    } catch (error) {
+      throw new NotFoundException('No events found for this user');
+    }
+  }
+
+  
 }
