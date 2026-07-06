@@ -1,6 +1,8 @@
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
+  IsInt,
   IsOptional,
   IsString,
   IsUrl,
@@ -31,5 +33,15 @@ export class CreateEventDto {
   @IsString({ each: true })
   infosource!: string[];
 
+  @IsInt()
+  price!: number;
+
+  @IsBoolean()
+  isOnline!: boolean;
+
+  @IsInt()
+  nbrOfParticipants!: number;
+
+  @IsInt()
   userId!: number;
 }
