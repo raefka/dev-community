@@ -1,0 +1,343 @@
+'use client'
+
+import { useEffect, useState, useRef } from 'react'
+import { io, Socket } from 'socket.io-client'
+
+const API = 'http://localhost:3000'
+const WS = 'http://localhost:3002'
+
+type User = { id: number; email: string; name: string | null }
+type Channel = {
+  id: number
+  name: string
+  description: string | null
+  members: { user: User }[]
+  _count: { messages: number }
+}
+type Message = { id: number; content: string; user: User; createdAt: string }
+
+export default function ChatClient() {
+  const [token, setToken] = useState<string | null>(null)
+  const [user, setUser] = useState<{ id: number; email: string } | null>(null)
+  const [channels, setChannels] = useState<Channel[]>([])
+  const [activeChannel, setActiveChannel] = useState<Channel | null>(null)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [socket, setSocket] = useState<Socket | null>(null)
+  const [input, setInput] = useState('')
+  const [channelInput, setChannelInput] = useState('')
+  const [channelDesc, setChannelDesc] = useState('')
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
+  const [isSignup, setIsSignup] = useState(false)
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  useEffect(() => {
+    if (!token || !user) return
+
+    const s = io(WS, { auth: { token } })
+    setSocket(s)
+
+    s.on('connected', (data: { userId: number; userName: string; channels: number[] }) => {
+      console.log('Connected as', data.userName)
+    })
+
+    s.on('new-message', (msg: Message) => {
+      setMessages((prev) => [...prev, msg])
+    })
+
+    s.on('error', (err: string) => {
+      alert(err)
+    })
+
+    return () => { s.disconnect() }
+  }, [token, user])
+
+  const fetchChannels = async () => {
+    const res = await fetch(`${API}/channels`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (res.ok) setChannels(await res.json())
+  }
+
+  useEffect(() => {
+    if (token) fetchChannels()
+  }, [token])
+
+  const selectChannel = async (ch: Channel) => {
+    setActiveChannel(ch)
+    const res = await fetch(`${API}/channels/${ch.id}/messages`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (res.ok) setMessages(await res.json())
+
+    socket?.emit('join-channel', { channelId: ch.id })
+  }
+
+  const handleAuth = async () => {
+    const url = isSignup ? `${API}/auth/signup` : `${API}/auth/login`
+    const body = isSignup ? { email, password, name } : { email, password }
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+    if (!res.ok) {
+      const err = await res.json()
+      alert(err.message?.[0] || err.message || 'Auth failed')
+      return
+    }
+
+    if (isSignup) {
+      setIsSignup(false)
+      alert('Account created! Please log in.')
+      return
+    }
+
+    const data = await res.json()
+    setToken(data.accessToken)
+
+    const payload = JSON.parse(atob(data.accessToken.split('.')[1]))
+    setUser({ id: payload.sub, email: payload.email })
+  }
+
+  const createChannel = async () => {
+    if (!channelInput.trim()) return
+    const res = await fetch(`${API}/channels`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ name: channelInput, description: channelDesc, userId: user!.id }),
+    })
+    if (res.ok) {
+      setChannelInput('')
+      setChannelDesc('')
+      fetchChannels()
+    } else {
+      const err = await res.json()
+      alert(err.message || 'Failed to create channel')
+    }
+  }
+
+  const joinChannel = async (channelId: number) => {
+    const res = await fetch(`${API}/channels/${channelId}/join`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ userId: user!.id }),
+    })
+    if (res.ok) {
+      fetchChannels()
+    } else {
+      const err = await res.json()
+      alert(err.message || 'Failed to join')
+    }
+  }
+
+  const leaveChannel = async (channelId: number) => {
+    const res = await fetch(`${API}/channels/${channelId}/leave`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ userId: user!.id }),
+    })
+    if (res.ok) {
+      socket?.emit('leave-channel', { channelId })
+      if (activeChannel?.id === channelId) {
+        setActiveChannel(null)
+        setMessages([])
+      }
+      fetchChannels()
+    }
+  }
+
+  const sendMessage = () => {
+    if (!input.trim() || !activeChannel) return
+    socket?.emit('send-message', { channelId: activeChannel.id, content: input })
+    setInput('')
+  }
+
+  const isMember = (ch: Channel) => ch.members.some((m) => m.user.id === user?.id)
+
+  if (!token) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-zinc-50">
+        <div className="w-full max-w-sm rounded-xl bg-white p-8 shadow-lg">
+          <h1 className="mb-6 text-2xl font-bold text-zinc-800">Chat Login</h1>
+          <input
+            className="mb-3 w-full rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <input
+            className="mb-3 w-full rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {isSignup && (
+            <input
+              className="mb-3 w-full rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              placeholder="Name (optional)"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          )}
+          <button
+            className="w-full rounded-lg bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            onClick={handleAuth}
+          >
+            {isSignup ? 'Sign Up' : 'Log In'}
+          </button>
+          <p className="mt-4 text-center text-xs text-zinc-500">
+            {isSignup ? 'Already have an account?' : "Don't have an account?"}{' '}
+            <button className="text-blue-600 hover:underline" onClick={() => setIsSignup(!isSignup)}>
+              {isSignup ? 'Log in' : 'Sign up'}
+            </button>
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex h-screen bg-zinc-50">
+      <div className="flex w-80 flex-col border-r border-zinc-200 bg-white">
+        <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
+          <h2 className="text-sm font-semibold text-zinc-700">Channels</h2>
+          <span className="text-xs text-zinc-400">{user?.email}</span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-3">
+          {channels.map((ch) => (
+            <div
+              key={ch.id}
+              className={`mb-2 cursor-pointer rounded-lg p-3 transition-colors ${
+                activeChannel?.id === ch.id
+                  ? 'bg-blue-50 ring-1 ring-blue-200'
+                  : 'hover:bg-zinc-50'
+              }`}
+              onClick={() => selectChannel(ch)}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium text-zinc-800"># {ch.name}</h3>
+                <span className="text-xs text-zinc-400">{ch._count.messages}</span>
+              </div>
+              {ch.description && (
+                <p className="mt-1 truncate text-xs text-zinc-500">{ch.description}</p>
+              )}
+              <div className="mt-2 flex items-center justify-between">
+                <span className="text-xs text-zinc-400">{ch.members.length} members</span>
+                {isMember(ch) ? (
+                  <button
+                    className="rounded px-2 py-0.5 text-xs text-red-500 hover:bg-red-50"
+                    onClick={(e) => { e.stopPropagation(); leaveChannel(ch.id) }}
+                  >
+                    Leave
+                  </button>
+                ) : (
+                  <button
+                    className="rounded px-2 py-0.5 text-xs text-blue-500 hover:bg-blue-50"
+                    onClick={(e) => { e.stopPropagation(); joinChannel(ch.id) }}
+                  >
+                    Join
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="border-t border-zinc-200 p-3">
+          <input
+            className="mb-2 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+            placeholder="Channel name"
+            value={channelInput}
+            onChange={(e) => setChannelInput(e.target.value)}
+          />
+          <input
+            className="mb-2 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+            placeholder="Description (optional)"
+            value={channelDesc}
+            onChange={(e) => setChannelDesc(e.target.value)}
+          />
+          <button
+            className="w-full rounded-lg bg-blue-600 py-2 text-xs font-medium text-white hover:bg-blue-700"
+            onClick={createChannel}
+          >
+            + Create Channel
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col">
+        {activeChannel ? (
+          <>
+            <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
+              <div>
+                <h2 className="text-sm font-semibold text-zinc-800"># {activeChannel.name}</h2>
+                {activeChannel.description && (
+                  <p className="text-xs text-zinc-500">{activeChannel.description}</p>
+                )}
+              </div>
+              <span className="text-xs text-zinc-400">{activeChannel.members.length} members</span>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-4">
+              {messages.map((msg) => (
+                <div key={msg.id} className="mb-4">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-sm font-medium text-zinc-800">
+                      {msg.user.name || msg.user.email}
+                    </span>
+                    <span className="text-xs text-zinc-400">
+                      {new Date(msg.createdAt).toLocaleTimeString()}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-zinc-600">{msg.content}</p>
+                </div>
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
+
+            <div className="border-t border-zinc-200 bg-white px-6 py-3">
+              <div className="flex gap-2">
+                <input
+                  className="flex-1 rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  placeholder={`Message #${activeChannel.name}`}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
+                />
+                <button
+                  className="rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
+                  onClick={sendMessage}
+                >
+                  Send
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-1 items-center justify-center text-sm text-zinc-400">
+            Select a channel to start chatting
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

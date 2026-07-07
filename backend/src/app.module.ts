@@ -14,6 +14,7 @@ import { AuthModule } from './auth/auth.module';
 import { EventsModule } from './events/events.module';
 import { BookingModule } from './booking/booking.module';
 import { ChatModule } from './chat/chat.module';
+import { ChannelsModule } from './channels/channels.module';
 import config from './config/config';
 
 
@@ -43,6 +44,7 @@ import config from './config/config';
     EventsModule,
     BookingModule,
     ChatModule,
+    ChannelsModule,
   ],
   controllers: [AppController, UsersController, AuthController],
   providers: [AppService, PrismaService, UsersService, AuthService],
