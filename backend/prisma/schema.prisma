@@ -29,6 +29,7 @@ model User {
   Bookings       Booking[]
   channelMembers ChannelMember[]
   messages      Message[]
+  notifications Notification[]
 }
 
 model RefreshToken {
@@ -97,4 +98,27 @@ model Message {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    Int
   createdAt DateTime @default(now())
+}
+
+enum NotificationType {
+  EVENT_CREATED
+  EVENT_UPDATED
+  BOOKING_CONFIRMED
+  NEW_MESSAGE
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
 }

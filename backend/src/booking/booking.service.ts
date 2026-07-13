@@ -7,10 +7,16 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto } from './dtos/create-booking.dto';
 import { UpdateBookingDto } from './dtos/update-booking.dto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationsGateway } from '../notifications/notifications.gateway';
 
 @Injectable()
 export class BookingService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+    private readonly notificationsGateway: NotificationsGateway,
+  ) {}
 
   async create(createBookingDto: CreateBookingDto) {
     const event = await this.prisma.events.findUnique({
@@ -58,7 +64,7 @@ export class BookingService {
       );
     }
 
-    return await this.prisma.booking.create({
+    const booking = await this.prisma.booking.create({
       data: {
         userId: createBookingDto.userId,
         eventId: createBookingDto.eventId,
@@ -68,6 +74,18 @@ export class BookingService {
         event: true,
       },
     });
+
+    const notification = await this.notificationsService.create({
+      userId: booking.userId,
+      type: 'BOOKING_CONFIRMED',
+      title: 'Booking Confirmed',
+      message: `You have booked "${booking.event.title}".`,
+      data: { eventId: booking.eventId, bookingId: booking.id },
+    });
+
+    await this.notificationsGateway.sendNotification(booking.userId, notification);
+
+    return booking;
   }
 
   async findAll() {

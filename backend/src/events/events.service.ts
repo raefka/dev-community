@@ -7,13 +7,19 @@
 
   import { CreateEventDto } from './dtos/create-event.dto';
   import { UpdateEventDto } from './dtos/update-event.dto';
+  import { NotificationsService } from '../notifications/notifications.service';
+  import { NotificationsGateway } from '../notifications/notifications.gateway';
 
   @Injectable()
   export class EventsService {
-    constructor(private prisma: PrismaService) {}
+    constructor(
+      private prisma: PrismaService,
+      private readonly notificationsService: NotificationsService,
+      private readonly notificationsGateway: NotificationsGateway,
+    ) {}
 
     async create(createEventDto: CreateEventDto) {
-      return this.prisma.events.create({
+      const event = await this.prisma.events.create({
         data: {
           title: createEventDto.title,
           description: createEventDto.description,
@@ -28,6 +34,18 @@
           userId: createEventDto.userId,
         },
       });
+
+      const notification = await this.notificationsService.create({
+        userId: event.userId,
+        type: 'EVENT_CREATED',
+        title: 'Event Created',
+        message: `Your event "${event.title}" has been created successfully.`,
+        data: { eventId: event.id },
+      });
+
+      await this.notificationsGateway.sendNotification(event.userId, notification);
+
+      return event;
     }
 
     async findAll() {
@@ -56,14 +74,24 @@
     }
 
     async update(id: number, updateEventDto: UpdateEventDto) {
-      await this.findOne(id);
+      const event = await this.findOne(id);
 
-      return await this.prisma.events.update({
-        where: {
-          id,
-        },
+      const updated = await this.prisma.events.update({
+        where: { id },
         data: updateEventDto,
       });
+
+      const notification = await this.notificationsService.create({
+        userId: event.userId,
+        type: 'EVENT_UPDATED',
+        title: 'Event Updated',
+        message: `The event "${updated.title}" has been updated.`,
+        data: { eventId: updated.id },
+      });
+
+      await this.notificationsGateway.sendNotification(event.userId, notification);
+
+      return updated;
     }
 
     async remove(id: number) {

@@ -11,6 +11,8 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Socket, Server } from 'socket.io';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationsGateway } from '../notifications/notifications.gateway';
 
 interface AuthenticatedSocket extends Socket {
   userId?: number;
@@ -27,6 +29,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+    private readonly notificationsGateway: NotificationsGateway,
   ) {}
 
   async handleConnection(client: AuthenticatedSocket) {
@@ -137,5 +141,28 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
 
     this.server.to(`channel:${data.channelId}`).emit('new-message', message);
+
+    const channel = await this.prisma.channel.findUnique({
+      where: { id: data.channelId },
+      include: { members: true },
+    });
+
+    if (channel) {
+      const otherMemberIds = channel.members
+        .filter((m) => m.userId !== client.userId)
+        .map((m) => m.userId);
+
+      for (const memberId of otherMemberIds) {
+        const notification = await this.notificationsService.create({
+          userId: memberId,
+          type: 'NEW_MESSAGE',
+          title: `New message in #${channel.name}`,
+          message: `${client.userName}: ${data.content.slice(0, 100)}${data.content.length > 100 ? '...' : ''}`,
+          data: { channelId: data.channelId, messageId: message.id },
+        });
+
+        await this.notificationsGateway.sendNotification(memberId, notification);
+      }
+    }
   }
 }
