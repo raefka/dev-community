@@ -21,7 +21,7 @@ export class AuthService {
 
   async login(loginData: LoginDto){
     const user = await this.prisma.user.findUnique({ where: { email: loginData.email } });
-    if(!user){
+    if(!user || !user.password){
       throw new UnauthorizedException('Invalid credentials');
     }
     const isMatch = await bcrypt.compare(loginData.password, user.password);
@@ -71,5 +71,27 @@ export class AuthService {
     const encryptedRefreshToken = await bcrypt.hash(token, 10);
     
     await this.prisma.refreshToken.create({data:{ token: encryptedRefreshToken, userId ,expiryDate}})
+  }
+
+  async findOrCreateGoogleUser(googleData: { email: string; name: string; googleId: string }) {
+    let user = await this.prisma.user.findUnique({ where: { email: googleData.email } });
+
+    if (user) {
+      if (!user.googleId) {
+        user = await this.prisma.user.update({
+          where: { id: user.id },
+          data: { googleId: googleData.googleId },
+        });
+      }
+      return user;
+    }
+
+    return this.prisma.user.create({
+      data: {
+        email: googleData.email,
+        name: googleData.name,
+        googleId: googleData.googleId,
+      },
+    });
   }
 }
