@@ -19,6 +19,8 @@ model User {
   name          String?
   password      String?
   googleId      String?        @unique
+  telegramId    String?        @unique
+  telegramLinkToken String?
   city          String?
   experienceLevel Experience?
   softSkills     String[]

@@ -11,6 +11,7 @@ import { BookingModule } from './booking/booking.module';
 import { ChatModule } from './chat/chat.module';
 import { ChannelsModule } from './channels/channels.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { TelegramModule } from './telegram/telegram.module';
 import config from './config/config';
 
 
@@ -40,6 +41,7 @@ import config from './config/config';
     ChatModule,
     ChannelsModule,
     NotificationsModule,
+    TelegramModule,
   ],
   controllers: [AppController],
   providers: [AppService],

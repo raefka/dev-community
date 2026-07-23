@@ -31,6 +31,8 @@ export default function ChatClient() {
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [isSignup, setIsSignup] = useState(false)
+  const [telegramToken, setTelegramToken] = useState<string | null>(null)
+  const [telegramCopied, setTelegramCopied] = useState(false)
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -264,6 +266,41 @@ export default function ChatClient() {
         <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
           <h2 className="text-sm font-semibold text-zinc-700">Channels</h2>
           <span className="text-xs text-zinc-400">{user?.email}</span>
+        </div>
+
+        <div className="border-b border-zinc-200 px-4 py-2">
+          {telegramToken ? (
+            <div className="text-xs">
+              <p className="mb-1 font-medium text-zinc-600">Telegram Link Token:</p>
+              <code className="block break-all rounded bg-zinc-100 px-2 py-1 text-zinc-800">{telegramToken}</code>
+              <p className="mt-1 text-zinc-500">Send this token to the bot: <span className="font-medium">@DevCommunityBot</span></p>
+              <p className="text-zinc-400">Use /link &lt;token&gt; in the bot chat</p>
+              <button
+                className="mt-2 rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700"
+                onClick={() => { navigator.clipboard.writeText(telegramToken); setTelegramCopied(true); setTimeout(() => setTelegramCopied(false), 2000) }}
+              >
+                {telegramCopied ? 'Copied!' : 'Copy Token'}
+              </button>
+            </div>
+          ) : (
+            <button
+              className="w-full rounded bg-green-600 py-1.5 text-xs font-medium text-white hover:bg-green-700"
+              onClick={async () => {
+                const res = await fetch(`${API}/telegram/link-token`, {
+                  method: 'POST',
+                  headers: { Authorization: `Bearer ${token}` },
+                })
+                if (res.ok) {
+                  const data = await res.json()
+                  setTelegramToken(data.token)
+                } else {
+                  alert('Failed to generate link token')
+                }
+              }}
+            >
+              Link Telegram Account
+            </button>
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto p-3">
