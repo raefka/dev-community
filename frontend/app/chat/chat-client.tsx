@@ -3,8 +3,8 @@
 import { useEffect, useState, useRef } from 'react'
 import { io, Socket } from 'socket.io-client'
 
-const API = 'http://localhost:3000'
-const WS = 'http://localhost:3002'
+const API = 'http://localhost:4000'
+const WS = 'http://localhost:5002'
 
 type User = { id: number; email: string; name: string | null }
 type Channel = {

@@ -10,7 +10,7 @@ interface AuthenticatedSocket extends Socket {
   userName?: string;
 }
 
-@WebSocketGateway(3002, {
+@WebSocketGateway(5002, {
   cors: { origin: '*' },
   namespace: '/notifications',
 })
