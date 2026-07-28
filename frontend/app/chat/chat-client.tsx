@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { io, Socket } from 'socket.io-client'
+import { useToast } from '../components/toast'
 
 const API = 'http://localhost:4000'
 const WS = 'http://localhost:5002'
@@ -33,6 +34,7 @@ export default function ChatClient() {
   const [isSignup, setIsSignup] = useState(false)
   const [telegramToken, setTelegramToken] = useState<string | null>(null)
   const [telegramCopied, setTelegramCopied] = useState(false)
+  const { showToast } = useToast()
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -65,7 +67,7 @@ export default function ChatClient() {
     })
 
     s.on('error', (err: string) => {
-      alert(err)
+      showToast(err)
     })
 
     return () => { s.disconnect() }
@@ -104,13 +106,13 @@ export default function ChatClient() {
 
     if (!res.ok) {
       const err = await res.json()
-      alert(err.message?.[0] || err.message || 'Auth failed')
+      showToast(err.message?.[0] || err.message || 'Authentication failed. Please try again.')
       return
     }
 
     if (isSignup) {
       setIsSignup(false)
-      alert('Account created! Please log in.')
+      showToast('Account created! Please log in.', 'success')
       return
     }
 
@@ -137,7 +139,7 @@ export default function ChatClient() {
       fetchChannels()
     } else {
       const err = await res.json()
-      alert(err.message || 'Failed to create channel')
+      showToast(err.message || 'Failed to create channel')
     }
   }
 
@@ -154,7 +156,7 @@ export default function ChatClient() {
       fetchChannels()
     } else {
       const err = await res.json()
-      alert(err.message || 'Failed to join')
+      showToast(err.message || 'Failed to join channel')
     }
   }
 
@@ -294,7 +296,7 @@ export default function ChatClient() {
                   const data = await res.json()
                   setTelegramToken(data.token)
                 } else {
-                  alert('Failed to generate link token')
+                  showToast('Failed to generate link token')
                 }
               }}
             >

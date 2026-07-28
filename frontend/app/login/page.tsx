@@ -1,129 +1,177 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useToast } from "../components/toast";
 
-const API = 'http://localhost:4000'
+const API = "http://localhost:4000";
 
 export default function LoginPage() {
-  const router = useRouter()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const router = useRouter();
+  const { showToast } = useToast();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
+    e.preventDefault();
+    setLoading(true);
 
-    const res = await fetch(`${API}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    })
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-    if (!res.ok) {
-      const err = await res.json()
-      setError(err.message?.[0] || err.message || 'Invalid credentials')
-      setLoading(false)
-      return
+      if (!res.ok) {
+        const err = await res.json();
+        showToast(err.message || "Invalid credentials. Please check your email and password.");
+        setLoading(false);
+        return;
+      }
+
+      const data = await res.json();
+      localStorage.setItem("token", data.accessToken);
+      router.push("/chat");
+    } catch {
+      showToast("Unable to connect to the server. Please check your internet connection and try again.");
+      setLoading(false);
     }
-
-    const data = await res.json()
-    localStorage.setItem('token', data.accessToken)
-    router.push('/chat')
-  }
+  };
 
   const handleGoogleLogin = () => {
-    window.location.href = `${API}/auth/google`
-  }
+    window.location.href = `${API}/auth/google`;
+  };
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-zinc-50 px-4 dark:bg-black">
-      <div className="relative w-full max-w-md">
-        {/* Decorative background blobs */}
-        <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-500 opacity-20 blur-3xl" />
+    <div className="min-h-screen grid lg:grid-cols-2 bg-white">
+      {/* LEFT SIDE */}
+      <div
+        className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-cover bg-center p-10"
+        style={{
+          backgroundImage:
+            "url('https://images.unsplash.com/photo-1515879218367-8466d910aaa4?q=80&w=1600&auto=format&fit=crop')",
+        }}
+      >
+        <div className="absolute inset-0 bg-black/75" />
 
-        <div className="relative rounded-2xl border border-zinc-200 bg-white p-8 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-          {/* Header */}
-          <div className="mb-8 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-purple-600">
-              <span className="text-lg font-bold text-white">&lt;/&gt;</span>
-            </div>
-            <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Welcome back
-            </h1>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Sign in to Dev Community
-            </p>
+        {/* Logo */}
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 backdrop-blur">
+            <span className="text-lg font-bold text-white">&lt;/&gt;</span>
           </div>
 
-          {/* Code decoration */}
-          <div className="mb-6 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-950 dark:border-zinc-700">
-            <div className="flex items-center gap-1.5 border-b border-zinc-800 px-3 py-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
-              <span className="h-2.5 w-2.5 rounded-full bg-yellow-500" />
-              <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
-              <span className="ml-2 text-[10px] text-zinc-500">terminal</span>
-            </div>
-            <pre className="overflow-x-auto px-3 py-2.5 text-xs leading-relaxed text-green-400">
-              <code>{`> connect dev-community\n> authenticate --silent\n`}</code>
-            </pre>
+          <div>
+            <h1 className="text-xl font-bold text-white">DevHub</h1>
+            <p className="text-sm text-zinc-300">Developer Community</p>
           </div>
+        </div>
 
-          {/* Error */}
-          {error && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
-              {error}
-            </div>
-          )}
+        {/* Hero */}
+        <div className="relative z-10 max-w-xl">
+          <h2 className="text-6xl font-bold leading-tight text-white">
+            Build the Future
+            <br />
+            Together
+          </h2>
 
-          {/* Form */}
-          <form onSubmit={handleLogin} className="space-y-4">
+          <p className="mt-6 text-lg leading-8 text-zinc-300">
+            Join a thriving community of developers, collaborate on projects,
+            share knowledge and build amazing software together.
+          </p>
+
+          <div className="mt-10 flex gap-12">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Email address
+              <h3 className="text-4xl font-bold text-white">50K+</h3>
+              <p className="text-zinc-400">Developers</p>
+            </div>
+
+            <div>
+              <h3 className="text-4xl font-bold text-white">10K+</h3>
+              <p className="text-zinc-400">Projects</p>
+            </div>
+
+            <div>
+              <h3 className="text-4xl font-bold text-white">100+</h3>
+              <p className="text-zinc-400">Countries</p>
+            </div>
+          </div>
+
+          <div className="mt-14">
+            <p className="mb-4 text-sm text-zinc-400">
+              Trusted by developers from
+            </p>
+
+            <div className="flex gap-4">
+              {["GitHub", "GitLab", "Stack"].map((item) => (
+                <div
+                  key={item}
+                  className="rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-white backdrop-blur"
+                >
+                  {item}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT SIDE */}
+      <div className="flex items-center justify-center px-6 py-10">
+        <div className="w-full max-w-md">
+          <h1 className="text-4xl font-bold text-zinc-900">Welcome Back</h1>
+
+          <p className="mt-2 text-zinc-500">
+            Sign in to continue to the developer community
+          </p>
+
+          <form onSubmit={handleLogin} className="mt-8 space-y-5">
+            <div>
+              <label className="mb-2 block text-sm font-medium">
+                Email Address
               </label>
+
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500 dark:focus:border-blue-400"
-                placeholder="you@example.com"
+                placeholder="developer@example.com"
+                className="w-full rounded-xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
               />
             </div>
+
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Password
-              </label>
+              <label className="mb-2 block text-sm font-medium">Password</label>
+
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500 dark:focus:border-blue-400"
                 placeholder="••••••••"
+                className="w-full rounded-xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:from-blue-500 hover:to-purple-500 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-xl bg-zinc-950 py-3 font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? 'Signing in...' : 'Sign in'}
+              {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>
 
           {/* Divider */}
-          <div className="relative my-6">
+          <div className="relative my-8">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-zinc-200 dark:border-zinc-700" />
+              <div className="w-full border-t border-zinc-200" />
             </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-2 text-zinc-400 dark:bg-zinc-900 dark:text-zinc-500">
+
+            <div className="relative flex justify-center">
+              <span className="bg-white px-4 text-sm text-zinc-400">
                 or continue with
               </span>
             </div>
@@ -132,7 +180,7 @@ export default function LoginPage() {
           {/* Google */}
           <button
             onClick={handleGoogleLogin}
-            className="flex w-full items-center justify-center gap-3 rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="flex w-full items-center justify-center gap-3 rounded-xl border border-zinc-300 py-3 font-medium transition hover:bg-zinc-50"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24">
               <path
@@ -152,21 +200,26 @@ export default function LoginPage() {
                 fill="#EA4335"
               />
             </svg>
-            Google
+            Continue with Google
           </button>
 
           {/* Footer */}
-          <p className="mt-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
-            Don&apos;t have an account?{' '}
-            <a
-              href="/signup"
-              className="font-medium text-blue-600 transition-colors hover:text-blue-500 dark:text-blue-400"
-            >
-              Create one
-            </a>
-          </p>
+          <div className="my-8 flex items-center gap-4">
+            <div className="h-px flex-1 bg-zinc-200" />
+            <span className="text-sm text-zinc-400">
+              Don't have an account?
+            </span>
+            <div className="h-px flex-1 bg-zinc-200" />
+          </div>
+
+          <button
+            onClick={() => router.push("/signup")}
+            className="w-full rounded-xl border border-zinc-300 py-3 font-medium transition hover:bg-zinc-50"
+          >
+            Create Account
+          </button>
         </div>
       </div>
     </div>
-  )
+  );
 }
