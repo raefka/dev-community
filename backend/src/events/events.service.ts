@@ -48,12 +48,72 @@
       return event;
     }
 
-    async findAll() {
-      return await this.prisma.events.findMany({
-        include: {
-          user: true,
+    async findAll(query: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      startDate?: string;
+      endDate?: string;
+      isOnline?: string;
+      location?: string;
+      sortBy?: string;
+      sortOrder?: 'asc' | 'desc';
+    }) {
+      const page = Math.max(1, query.page ?? 1);
+      const limit = Math.min(100, Math.max(1, query.limit ?? 12));
+      const skip = (page - 1) * limit;
+
+      const where: any = {};
+
+      if (query.search) {
+        where.OR = [
+          { title: { contains: query.search, mode: 'insensitive' } },
+          { description: { contains: query.search, mode: 'insensitive' } },
+          { location: { contains: query.search, mode: 'insensitive' } },
+        ];
+      }
+
+      if (query.startDate) {
+        where.startTime = { ...where.startTime, gte: new Date(query.startDate) };
+      }
+
+      if (query.endDate) {
+        where.endTime = { ...where.endTime, lte: new Date(query.endDate) };
+      }
+
+      if (query.isOnline !== undefined && query.isOnline !== '') {
+        where.isOnline = query.isOnline === 'true';
+      }
+
+      if (query.location) {
+        where.location = { contains: query.location, mode: 'insensitive' };
+      }
+
+      const orderBy: any = {};
+      const sortField = query.sortBy || 'startTime';
+      const sortDir = query.sortOrder || 'asc';
+      orderBy[sortField] = sortDir;
+
+      const [data, total] = await Promise.all([
+        this.prisma.events.findMany({
+          where,
+          orderBy,
+          skip,
+          take: limit,
+          include: { user: true, _count: { select: { Bookings: true } } },
+        }),
+        this.prisma.events.count({ where }),
+      ]);
+
+      return {
+        data,
+        meta: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit),
         },
-      });
+      };
     }
 
     async findOne(id: number) {
