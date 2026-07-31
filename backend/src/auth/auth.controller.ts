@@ -19,8 +19,34 @@ export class AuthController {
   }
 
   @Post('login')
-  async login(@Body() loginData: LoginDto) {
-    return this.authService.login(loginData);
+  async login(@Res() response: Response,@Body() loginData: LoginDto) {
+    const tokens = await this.authService.login(loginData);
+
+    response.cookie(
+    "access_token",
+    tokens.accessToken,
+    {
+      httpOnly: true,
+      secure: true,
+      sameSite: "strict",
+      maxAge: 1000 * 60 * 60
+    }
+  );
+
+  response.cookie(
+    "refresh_token",
+    tokens.refreshToken,
+    {
+      httpOnly: true,
+      secure: true,
+      sameSite: "strict",
+      maxAge: 1000 * 60 * 60 * 24 * 7
+    }
+  );
+
+  return response.json({
+    message: "Logged in"
+  });
   }
 
   @Get('google')
