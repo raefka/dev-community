@@ -1,0 +1,415 @@
+'use client'
+
+import { useState } from 'react'
+import { useParams } from 'next/navigation'
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+type EventCategory = 'conference' | 'hackathon' | 'workshop' | 'meetup' | 'webinar'
+type EventFormat = 'in-person' | 'virtual' | 'hybrid'
+
+type ScheduleItem = {
+  id: number
+  time: string
+  title: string
+  speaker?: string
+}
+
+type Speaker = {
+  id: number
+  name: string
+  role: string
+}
+
+type EventDetail = {
+  id: number
+  title: string
+  category: EventCategory
+  format: EventFormat
+  isPast: boolean
+  organizer: { name: string }
+  registered: number
+  capacity: number
+  tags: string[]
+  description: string[]
+  whatYouGet: string[]
+  schedule: ScheduleItem[]
+  speakers: Speaker[]
+  price: number
+  startDate: string
+  endDate: string
+  region: string
+  venue: string
+}
+
+// ---------------------------------------------------------------------------
+// Static mock data — swap this out for a real fetch() to your API later.
+// ---------------------------------------------------------------------------
+
+const EVENT_DETAILS: Record<number, EventDetail> = {
+  1: {
+    id: 1,
+    title: 'Global Hackathon: Build with AI',
+    category: 'hackathon',
+    format: 'hybrid',
+    isPast: true,
+    organizer: { name: 'HackerEarth' },
+    registered: 1240,
+    capacity: 2000,
+    tags: ['AI', 'LLM', 'Open Source', '48h', 'APIs', 'Prizes'],
+    description: [
+      'This is the largest AI-focused hackathon of 2025, running simultaneously across 12 cities and online. In 48 hours, your team will design, build, and pitch a project that uses AI APIs — no category restrictions. Past winners have shipped tools that went on to raise seed rounds.',
+      'Mentors from Anthropic, OpenAI, Google DeepMind, and Hugging Face will be available throughout the event. All submissions are judged on impact, technical ambition, and demo quality.',
+    ],
+    whatYouGet: [
+      '$50,000 total prize pool across 5 categories',
+      'Mentors from Anthropic, OpenAI, and Google DeepMind',
+      'Free API credits from 6 AI providers',
+      '12 in-person hubs across North America, Europe, and Asia',
+      'Demo day streamed live to 50k+ viewers',
+    ],
+    schedule: [
+      { id: 1, time: 'Fri 4:00 PM', title: 'Opening ceremony & team formation' },
+      { id: 2, time: 'Fri 6:00 PM', title: 'Hacking begins' },
+      { id: 3, time: 'Sat 10:00 AM', title: 'Mentor office hours', speaker: 'Anthropic & OpenAI mentors' },
+      { id: 4, time: 'Sat 2:00 PM', title: 'Workshop: Fine-tuning on a budget', speaker: 'Hugging Face team' },
+      { id: 5, time: 'Sun 10:00 AM', title: 'Hacking ends, submissions close' },
+      { id: 6, time: 'Sun 1:00 PM', title: 'Demo day livestream begins' },
+      { id: 7, time: 'Sun 4:00 PM', title: 'Judging & closing ceremony' },
+    ],
+    speakers: [
+      { id: 1, name: 'Priya Raman', role: 'Head of Developer Relations, Anthropic' },
+      { id: 2, name: 'Diego Fuentes', role: 'Applied ML Lead, Hugging Face' },
+    ],
+    price: 0,
+    startDate: '2026-08-23',
+    endDate: '2026-08-25',
+    region: 'Global',
+    venue: 'Multiple Hubs Worldwide',
+  },
+}
+
+// ---------------------------------------------------------------------------
+// Presentation helpers
+// ---------------------------------------------------------------------------
+
+const CATEGORY_META: Record<EventCategory, { label: string; badge: string }> = {
+  hackathon: { label: 'Hackathon', badge: 'bg-orange-500/90 text-white' },
+  conference: { label: 'Conference', badge: 'bg-indigo-500/90 text-white' },
+  workshop: { label: 'Workshop', badge: 'bg-emerald-500/90 text-white' },
+  meetup: { label: 'Meetup', badge: 'bg-amber-500/90 text-white' },
+  webinar: { label: 'Webinar', badge: 'bg-purple-500/90 text-white' },
+}
+
+const FORMAT_META: Record<EventFormat, { label: string; dot: string }> = {
+  'in-person': { label: 'In-Person', dot: 'bg-emerald-400' },
+  virtual: { label: 'Virtual', dot: 'bg-purple-400' },
+  hybrid: { label: 'Hybrid', dot: 'bg-orange-400' },
+}
+
+function formatDateRange(start: string, end: string) {
+  const s = new Date(start)
+  const e = new Date(end)
+  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
+  const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()
+  const startStr = s.toLocaleDateString('en-US', opts)
+  const endStr = sameMonth
+    ? e.toLocaleDateString('en-US', { day: 'numeric', year: 'numeric' })
+    : e.toLocaleDateString('en-US', { ...opts, year: 'numeric' })
+  const days = Math.round((e.getTime() - s.getTime()) / 86400000) + 1
+  return { range: `${startStr} \u2013 ${endStr}`, days }
+}
+
+type Tab = 'about' | 'schedule' | 'speakers'
+
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
+
+export default function EventDetailPage() {
+  const params = useParams<{ id: string }>()
+  const eventId = Number(params?.id ?? 1)
+  const event = EVENT_DETAILS[eventId] ?? EVENT_DETAILS[1]
+
+  const [tab, setTab] = useState<Tab>('about')
+
+  const cat = CATEGORY_META[event.category]
+  const fmt = FORMAT_META[event.format]
+  const { range, days } = formatDateRange(event.startDate, event.endDate)
+  const pct = Math.min(100, Math.round((event.registered / event.capacity) * 100))
+
+  return (
+    <div className="min-h-screen bg-zinc-50">
+      {/* Hero */}
+      <div className="relative h-[420px] w-full overflow-hidden bg-gradient-to-br from-orange-950 via-zinc-900 to-black">
+        <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:22px_22px]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-zinc-50 via-transparent to-black/20" />
+
+        <div className="relative flex items-center justify-between p-5">
+          <div className="flex items-center gap-2">
+            <span
+              className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${cat.badge}`}
+            >
+              <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M11 3a1 1 0 10-2 0v6H4a1 1 0 000 2h5v6a1 1 0 102 0v-6h5a1 1 0 100-2h-5V3z" />
+              </svg>
+              {cat.label}
+            </span>
+            <span className="flex items-center gap-1.5 text-xs font-medium text-white/90">
+              <span className={`h-1.5 w-1.5 rounded-full ${fmt.dot}`} />
+              {fmt.label}
+            </span>
+          </div>
+
+          {event.isPast && (
+            <span className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-zinc-700 backdrop-blur-sm">
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Past event
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-3">
+          {/* Left column */}
+          <div className="lg:col-span-2">
+            <h1 className="mb-3 text-2xl font-bold text-zinc-900 sm:text-3xl">{event.title}</h1>
+
+            <div className="mb-4 flex flex-wrap items-center gap-4 text-sm text-zinc-600">
+              <span className="flex items-center gap-1.5">
+                <svg className="h-4 w-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2M5 21H3m4-14h6m-6 4h6m-6 4h4" />
+                </svg>
+                by <span className="font-semibold text-zinc-800">{event.organizer.name}</span>
+              </span>
+              <span className="flex items-center gap-1.5 text-indigo-600">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                </svg>
+                {event.registered.toLocaleString()} registered
+              </span>
+            </div>
+
+            <div className="mb-6 flex flex-wrap gap-2">
+              {event.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-zinc-500 ring-1 ring-zinc-200"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+
+            {/* Tabs */}
+            <div className="mb-6 flex items-center gap-6 border-b border-zinc-200">
+              <TabButton active={tab === 'about'} onClick={() => setTab('about')}>
+                About
+              </TabButton>
+              <TabButton active={tab === 'schedule'} onClick={() => setTab('schedule')} count={event.schedule.length}>
+                Schedule
+              </TabButton>
+              <TabButton active={tab === 'speakers'} onClick={() => setTab('speakers')} count={event.speakers.length}>
+                Speakers
+              </TabButton>
+            </div>
+
+            {tab === 'about' && (
+              <div>
+                <div className="space-y-4 text-[15px] leading-7 text-zinc-600">
+                  {event.description.map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </div>
+
+                <h2 className="mb-4 mt-8 text-lg font-bold text-zinc-900">What you get</h2>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {event.whatYouGet.map((item, i) => (
+                    <div
+                      key={i}
+                      className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-700"
+                    >
+                      <svg
+                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      {item}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab === 'schedule' && (
+              <ol className="space-y-4">
+                {event.schedule.map((item) => (
+                  <li key={item.id} className="flex gap-4 rounded-xl border border-zinc-200 bg-white p-4">
+                    <span className="w-24 shrink-0 text-xs font-semibold uppercase tracking-wide text-indigo-600">
+                      {item.time}
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium text-zinc-900">{item.title}</p>
+                      {item.speaker && <p className="mt-0.5 text-xs text-zinc-500">{item.speaker}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            {tab === 'speakers' && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {event.speakers.map((speaker) => (
+                  <div key={speaker.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-sm font-bold text-white">
+                      {speaker.name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-zinc-900">{speaker.name}</p>
+                      <p className="text-xs text-zinc-500">{speaker.role}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right column / sidebar */}
+          <div className="space-y-6 lg:col-span-1">
+            <div className="sticky top-6 space-y-6">
+              <div className="rounded-2xl border border-zinc-200 bg-white p-6">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Ticket Price</p>
+                <p className="mb-1 text-3xl font-bold text-zinc-900">
+                  {event.price === 0 ? 'Free' : `$${event.price}`}
+                </p>
+                {event.price === 0 && (
+                  <p className="mb-4 text-sm font-medium text-emerald-600">No credit card required</p>
+                )}
+
+                <div className="mb-4">
+                  <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-zinc-500">
+                    {event.registered.toLocaleString()} / {event.capacity.toLocaleString()} attending
+                  </p>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                    <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+
+                <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6M5 5h14a1 1 0 011 1v3a2 2 0 000 4v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3a2 2 0 000-4V6a1 1 0 011-1z" />
+                  </svg>
+                  Register Now
+                </button>
+              </div>
+
+              <div className="rounded-2xl border border-zinc-200 bg-white p-6">
+                <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-zinc-400">Event Details</p>
+                <ul className="space-y-4">
+                  <DetailRow
+                    icon={
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    }
+                    label={range}
+                    sublabel={`${days} days`}
+                  />
+                  <DetailRow
+                    icon={
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                    }
+                    label={event.region}
+                    sublabel={event.venue}
+                  />
+                  <DetailRow
+                    icon={
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                    }
+                    label={`${event.registered.toLocaleString()} attending`}
+                    sublabel={`${event.capacity.toLocaleString()} capacity`}
+                  />
+                  <DetailRow
+                    icon={
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zM3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 010 18 15 15 0 010-18z" />
+                      </svg>
+                    }
+                    label={fmt.label}
+                    sublabel="Event format"
+                  />
+                  <DetailRow
+                    icon={
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2M5 21H3m4-14h6m-6 4h6m-6 4h4" />
+                      </svg>
+                    }
+                    label={event.organizer.name}
+                    sublabel="Organizer"
+                  />
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Sub-components
+// ---------------------------------------------------------------------------
+
+function TabButton({
+  active,
+  onClick,
+  count,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  count?: number
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-1.5 border-b-2 pb-3 text-sm font-medium transition ${
+        active ? 'border-indigo-600 text-zinc-900' : 'border-transparent text-zinc-500 hover:text-zinc-700'
+      }`}
+    >
+      {children}
+      {typeof count === 'number' && (
+        <span className={`text-xs ${active ? 'text-indigo-600' : 'text-zinc-400'}`}>{count}</span>
+      )}
+    </button>
+  )
+}
+
+function DetailRow({ icon, label, sublabel }: { icon: React.ReactNode; label: string; sublabel: string }) {
+  return (
+    <li className="flex items-start gap-3">
+      <span className="mt-0.5 text-indigo-500">{icon}</span>
+      <div>
+        <p className="text-sm font-medium text-zinc-800">{label}</p>
+        <p className="text-xs text-zinc-500">{sublabel}</p>
+      </div>
+    </li>
+  )
+}
