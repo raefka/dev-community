@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../components/toast";
+import { apiFetch, setAccessToken } from "@/lib/api";
 
 const API = "http://localhost:4000";
 
@@ -18,29 +19,19 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API}/auth/login`, {
+      const data = await apiFetch<{ accessToken: string }>("/auth/login", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
 
-      if (!res.ok) {
-        const err = await res.json();
-        showToast(
-          err.message ||
-            "Invalid credentials. Please check your email and password.",
-        );
-        setLoading(false);
-        return;
-      }
-
-      const data = await res.json();
-      localStorage.setItem("token", data.accessToken);
+      setAccessToken(data.accessToken);
       router.push("/chat");
-    } catch {
+    } catch (err) {
       showToast(
-        "Unable to connect to the server. Please check your internet connection and try again.",
+        err instanceof Error
+          ? err.message
+          : "Invalid credentials. Please check your email and password.",
       );
       setLoading(false);
     }

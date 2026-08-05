@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { SignupDto } from './dtos/signup.dto';
 import { LoginDto } from './dtos/login.dto';
 import bcrypt from 'bcrypt';
@@ -6,75 +10,109 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 
-
 @Injectable()
 export class AuthService {
-    constructor(private prisma: PrismaService,private jwtService: JwtService, private configService: ConfigService) {}
-    async create(signupData: SignupDto) {
-    const emailInUse = await this.prisma.user.findUnique({where: { email: signupData.email } });
-    if(emailInUse){
+  constructor(
+    private prisma: PrismaService,
+    private jwtService: JwtService,
+    private configService: ConfigService,
+  ) {}
+  async create(signupData: SignupDto) {
+    const emailInUse = await this.prisma.user.findUnique({
+      where: { email: signupData.email },
+    });
+    if (emailInUse) {
       throw new BadRequestException('Email already in use');
     }
     const hashedPassword = await bcrypt.hash(signupData.password, 10);
-    return this.prisma.user.create({ data: { ...signupData, password: hashedPassword } });
+    return this.prisma.user.create({
+      data: { ...signupData, password: hashedPassword },
+    });
   }
 
-  async login(loginData: LoginDto){
-    const user = await this.prisma.user.findUnique({ where: { email: loginData.email } });
-    if(!user || !user.password){
+  async login(loginData: LoginDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: loginData.email },
+    });
+    if (!user || !user.password) {
       throw new UnauthorizedException('Invalid credentials');
     }
     const isMatch = await bcrypt.compare(loginData.password, user.password);
-    if(!isMatch){
+    if (!isMatch) {
       throw new UnauthorizedException('Invalid credentials');
     }
-    
-    return this.generateUserTokens(user.id,user.email);
 
+    return this.generateUserTokens(user.id, user.email);
   }
 
-  async refreshTokens(userId:number,email:string){
-      const storedToken = await this.prisma.refreshToken.findUnique({ where: { userId, expiryDate: { gt: new Date() } } });
+  async refreshTokens(refreshToken: string) {
+    let payload: { sub: number; email: string };
 
-      if(!storedToken){
-        throw new UnauthorizedException('Invalid refresh token');
-      }
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
 
-      return this.generateUserTokens(userId,email);
+    const storedToken = await this.prisma.refreshToken.findUnique({
+      where: { userId: payload.sub },
+    });
 
+    if (!storedToken || storedToken.expiryDate < new Date()) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const isMatch = await bcrypt.compare(refreshToken, storedToken.token);
+    if (!isMatch) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    return this.generateUserTokens(payload.sub, payload.email);
   }
 
-  async generateUserTokens(userId:number,email:string){
+  async generateUserTokens(userId: number, email: string) {
     const payload = { sub: userId, email };
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {
         secret: this.configService.get<string>('JWT_SECRET'),
-        expiresIn: ('1h'),
+        expiresIn: '1h',
       }),
       this.jwtService.signAsync(payload, {
         secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-        expiresIn: ('7d'),
+        expiresIn: '7d',
       }),
     ]);
-    
-    await this.storeRefreshToken(refreshToken,userId);
+
+    await this.storeRefreshToken(refreshToken, userId);
     return {
       accessToken,
       refreshToken,
     };
   }
 
-  async storeRefreshToken(token:string,userId:number) {
+  async storeRefreshToken(token: string, userId: number) {
     const expiryDate = new Date();
     expiryDate.setDate(expiryDate.getDate() + 7);
     const encryptedRefreshToken = await bcrypt.hash(token, 10);
-    
-    await this.prisma.refreshToken.create({data:{ token: encryptedRefreshToken, userId ,expiryDate}})
+
+    await this.prisma.refreshToken.upsert({
+      where: { userId },
+      update: { token: encryptedRefreshToken, expiryDate },
+      create: { token: encryptedRefreshToken, userId, expiryDate },
+    });
   }
 
-  async findOrCreateGoogleUser(googleData: { email: string; name: string; googleId: string }) {
-    let user = await this.prisma.user.findUnique({ where: { email: googleData.email } });
+  async findOrCreateGoogleUser(googleData: {
+    email: string;
+    name: string;
+    googleId: string;
+  }) {
+    let user = await this.prisma.user.findUnique({
+      where: { email: googleData.email },
+    });
 
     if (user) {
       if (!user.googleId) {

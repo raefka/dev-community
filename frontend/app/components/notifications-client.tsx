@@ -2,6 +2,11 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { io, Socket } from 'socket.io-client'
+import {
+  apiFetch,
+  getAccessToken,
+  refreshAccessToken,
+} from '@/lib/api'
 
 const WS = 'http://localhost:3002'
 
@@ -20,9 +25,15 @@ export default function NotificationsClient() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [open, setOpen] = useState(false)
+  const [token, setToken] = useState<string | null>(() => getAccessToken())
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+  useEffect(() => {
+    if (token) return
+    refreshAccessToken().then((newToken) => {
+      if (newToken) setToken(newToken)
+    })
+  }, [token])
 
   useEffect(() => {
     if (!token) return
@@ -37,6 +48,14 @@ export default function NotificationsClient() {
 
     s.on('notifications:count', (count: number) => {
       setUnreadCount(count)
+    })
+
+    s.on('error', (err: string) => {
+      if (typeof err === 'string' && /token|authenticated|auth/i.test(err)) {
+        refreshAccessToken().then((newToken) => {
+          if (newToken) setToken(newToken)
+        })
+      }
     })
 
     return () => { s.disconnect() }
@@ -54,12 +73,10 @@ export default function NotificationsClient() {
 
   const fetchNotifications = useCallback(async () => {
     if (!token) return
-    const res = await fetch('http://localhost:3000/notifications', {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    if (res.ok) {
-      const data = await res.json()
-      setNotifications(data)
+    try {
+      setNotifications(await apiFetch<Notification[]>('/notifications'))
+    } catch {
+      // ignore refresh failures; WS still provides live updates
     }
   }, [token])
 
@@ -72,10 +89,11 @@ export default function NotificationsClient() {
 
   const handleMarkRead = async (id: number) => {
     if (!token) return
-    await fetch(`http://localhost:3000/notifications/${id}/read`, {
-      method: 'PATCH',
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    try {
+      await apiFetch(`/notifications/${id}/read`, { method: 'PATCH' })
+    } catch {
+      // ignore
+    }
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
     )
@@ -84,10 +102,11 @@ export default function NotificationsClient() {
 
   const handleMarkAllRead = async () => {
     if (!token) return
-    await fetch('http://localhost:3000/notifications/read-all', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    try {
+      await apiFetch('/notifications/read-all', { method: 'POST' })
+    } catch {
+      // ignore
+    }
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
     setUnreadCount(0)
   }

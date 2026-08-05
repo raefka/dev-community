@@ -3,8 +3,14 @@
 import { useEffect, useState, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import { useToast } from "../../components/toast";
+import {
+  apiFetch,
+  getAccessToken,
+  setAccessToken,
+  refreshAccessToken,
+  decodeToken,
+} from "@/lib/api";
 
-const API = "http://localhost:4000";
 const WS = "http://localhost:5002";
 
 type User = { id: number; email: string; name: string | null };
@@ -18,8 +24,7 @@ type Channel = {
 type Message = { id: number; content: string; user: User; createdAt: string };
 
 export default function ChatClient() {
-  const [token, setToken] = useState<string | null>(null);
-  const [user, setUser] = useState<{ id: number; email: string } | null>(null);
+  const [token, setToken] = useState<string | null>(() => getAccessToken());
   const [channels, setChannels] = useState<Channel[]>([]);
   const [activeChannel, setActiveChannel] = useState<Channel | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -36,6 +41,13 @@ export default function ChatClient() {
   const [telegramCopied, setTelegramCopied] = useState(false);
   const { showToast } = useToast();
 
+  const user = token
+    ? (() => {
+        const payload = decodeToken(token);
+        return payload ? { id: payload.sub, email: payload.email } : null;
+      })()
+    : null;
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
@@ -43,14 +55,20 @@ export default function ChatClient() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const accessToken = params.get("accessToken");
-    const refreshToken = params.get("refreshToken");
+
     if (accessToken) {
+      setAccessToken(accessToken);
       setToken(accessToken);
-      const payload = JSON.parse(atob(accessToken.split(".")[1]));
-      setUser({ id: payload.sub, email: payload.email });
       window.history.replaceState({}, "", "/chat");
     }
   }, []);
+
+  useEffect(() => {
+    if (token) return;
+    refreshAccessToken().then((newToken) => {
+      if (newToken) setToken(newToken);
+    });
+  }, [token]);
 
   useEffect(() => {
     if (!token || !user) return;
@@ -70,7 +88,13 @@ export default function ChatClient() {
     });
 
     s.on("error", (err: string) => {
-      showToast(err);
+      if (typeof err === "string" && /token|authenticated|auth/i.test(err)) {
+        refreshAccessToken().then((newToken) => {
+          if (newToken) setToken(newToken);
+        });
+      } else {
+        showToast(err);
+      }
     });
 
     return () => {
@@ -79,10 +103,11 @@ export default function ChatClient() {
   }, [token, user]);
 
   const fetchChannels = async () => {
-    const res = await fetch(`${API}/channels`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) setChannels(await res.json());
+    try {
+      setChannels(await apiFetch<Channel[]>("/channels"));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to load channels");
+    }
   };
 
   useEffect(() => {
@@ -91,104 +116,95 @@ export default function ChatClient() {
 
   const selectChannel = async (ch: Channel) => {
     setActiveChannel(ch);
-    const res = await fetch(`${API}/channels/${ch.id}/messages`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) setMessages(await res.json());
+    try {
+      setMessages(
+        await apiFetch<Message[]>(`/channels/${ch.id}/messages`),
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to load messages",
+      );
+    }
 
     socket?.emit("join-channel", { channelId: ch.id });
   };
 
   const handleAuth = async () => {
-    const url = isSignup ? `${API}/auth/signup` : `${API}/auth/login`;
+    const url = isSignup ? "/auth/signup" : "/auth/login";
     const body = isSignup ? { email, password, name } : { email, password };
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    try {
+      const data = await apiFetch<{ accessToken: string }>(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
 
-    if (!res.ok) {
-      const err = await res.json();
+      if (isSignup) {
+        setIsSignup(false);
+        showToast("Account created! Please log in.", "success");
+        return;
+      }
+
+      setAccessToken(data.accessToken);
+      setToken(data.accessToken);
+    } catch (err) {
       showToast(
-        err.message?.[0] ||
-          err.message ||
-          "Authentication failed. Please try again.",
+        err instanceof Error
+          ? err.message
+          : "Authentication failed. Please try again.",
       );
-      return;
     }
-
-    if (isSignup) {
-      setIsSignup(false);
-      showToast("Account created! Please log in.", "success");
-      return;
-    }
-
-    const data = await res.json();
-    setToken(data.accessToken);
-
-    const payload = JSON.parse(atob(data.accessToken.split(".")[1]));
-    setUser({ id: payload.sub, email: payload.email });
   };
 
   const createChannel = async () => {
     if (!channelInput.trim()) return;
-    const res = await fetch(`${API}/channels`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        name: channelInput,
-        description: channelDesc,
-        userId: user!.id,
-      }),
-    });
-    if (res.ok) {
+    try {
+      await apiFetch("/channels", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: channelInput,
+          description: channelDesc,
+          userId: user!.id,
+        }),
+      });
       setChannelInput("");
       setChannelDesc("");
       fetchChannels();
-    } else {
-      const err = await res.json();
-      showToast(err.message || "Failed to create channel");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to create channel");
     }
   };
 
   const joinChannel = async (channelId: number) => {
-    const res = await fetch(`${API}/channels/${channelId}/join`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ userId: user!.id }),
-    });
-    if (res.ok) {
+    try {
+      await apiFetch(`/channels/${channelId}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user!.id }),
+      });
       fetchChannels();
-    } else {
-      const err = await res.json();
-      showToast(err.message || "Failed to join channel");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to join channel");
     }
   };
 
   const leaveChannel = async (channelId: number) => {
-    const res = await fetch(`${API}/channels/${channelId}/leave`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ userId: user!.id }),
-    });
-    if (res.ok) {
+    try {
+      await apiFetch(`/channels/${channelId}/leave`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user!.id }),
+      });
       socket?.emit("leave-channel", { channelId });
       if (activeChannel?.id === channelId) {
         setActiveChannel(null);
         setMessages([]);
       }
       fetchChannels();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to leave channel");
     }
   };
 
@@ -321,14 +337,13 @@ export default function ChatClient() {
             <button
               className="w-full rounded bg-green-600 py-1.5 text-xs font-medium text-white hover:bg-green-700"
               onClick={async () => {
-                const res = await fetch(`${API}/telegram/link-token`, {
-                  method: "POST",
-                  headers: { Authorization: `Bearer ${token}` },
-                });
-                if (res.ok) {
-                  const data = await res.json();
+                try {
+                  const data = await apiFetch<{ token: string }>(
+                    "/telegram/link-token",
+                    { method: "POST" },
+                  );
                   setTelegramToken(data.token);
-                } else {
+                } catch {
                   showToast("Failed to generate link token");
                 }
               }}
