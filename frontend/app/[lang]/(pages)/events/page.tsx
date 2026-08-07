@@ -1,13 +1,23 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
+import type { ReactElement } from 'react'
+import { useLocale } from '@/lib/i18n/locale-provider'
 
 type EventCategory = 'conference' | 'hackathon' | 'workshop' | 'meetup' | 'webinar'
 type EventFormat = 'in-person' | 'virtual' | 'hybrid'
+type FormatFilterKey = 'inPerson' | 'virtual' | 'hybrid'
+
+function formatLabelKey(format: EventFormat): FormatFilterKey {
+  switch (format) {
+    case 'in-person':
+      return 'inPerson'
+    case 'virtual':
+      return 'virtual'
+    case 'hybrid':
+      return 'hybrid'
+  }
+}
 
 type Event = {
   id: number
@@ -168,10 +178,9 @@ const EVENTS: Event[] = [
 
 const CATEGORY_META: Record<
   EventCategory,
-  { label: string; badge: string; icon: JSX.Element }
+  { badge: string; icon: ReactElement }
 > = {
   hackathon: {
-    label: 'Hackathon',
     badge: 'bg-orange-500/15 text-orange-400 ring-1 ring-orange-500/30',
     icon: (
       <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
@@ -180,7 +189,6 @@ const CATEGORY_META: Record<
     ),
   },
   conference: {
-    label: 'Conference',
     badge: 'bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-400/30',
     icon: (
       <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
@@ -189,7 +197,6 @@ const CATEGORY_META: Record<
     ),
   },
   workshop: {
-    label: 'Workshop',
     badge: 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30',
     icon: (
       <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -198,7 +205,6 @@ const CATEGORY_META: Record<
     ),
   },
   meetup: {
-    label: 'Meetup',
     badge: 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30',
     icon: (
       <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
@@ -207,7 +213,6 @@ const CATEGORY_META: Record<
     ),
   },
   webinar: {
-    label: 'Webinar',
     badge: 'bg-purple-500/15 text-purple-300 ring-1 ring-purple-400/30',
     icon: (
       <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -217,10 +222,10 @@ const CATEGORY_META: Record<
   },
 }
 
-const FORMAT_META: Record<EventFormat, { label: string; dot: string }> = {
-  'in-person': { label: 'In-Person', dot: 'bg-emerald-400' },
-  virtual: { label: 'Virtual', dot: 'bg-purple-400' },
-  hybrid: { label: 'Hybrid', dot: 'bg-orange-400' },
+const FORMAT_META: Record<EventFormat, { dot: string }> = {
+  'in-person': { dot: 'bg-emerald-400' },
+  virtual: { dot: 'bg-purple-400' },
+  hybrid: { dot: 'bg-orange-400' },
 }
 
 const CARD_GRADIENTS: Record<EventCategory, string> = {
@@ -231,18 +236,18 @@ const CARD_GRADIENTS: Record<EventCategory, string> = {
   webinar: 'from-purple-950 via-zinc-900 to-black',
 }
 
-function formatDateRange(start: string, end: string) {
+function formatDateRange(start: string, end: string, locale: string) {
   const s = new Date(start)
   const e = new Date(end)
   const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
   if (start === end) {
-    return s.toLocaleDateString('en-US', { ...opts, year: 'numeric' })
+    return s.toLocaleDateString(locale, { ...opts, year: 'numeric' })
   }
   const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()
-  const startStr = s.toLocaleDateString('en-US', opts)
+  const startStr = s.toLocaleDateString(locale, opts)
   const endStr = sameMonth
-    ? e.toLocaleDateString('en-US', { day: 'numeric', year: 'numeric' })
-    : e.toLocaleDateString('en-US', { ...opts, year: 'numeric' })
+    ? e.toLocaleDateString(locale, { day: 'numeric', year: 'numeric' })
+    : e.toLocaleDateString(locale, { ...opts, year: 'numeric' })
   return `${startStr} - ${endStr}`
 }
 
@@ -251,37 +256,38 @@ type FormatFilter = 'all' | EventFormat
 type PriceFilter = 'all' | 'free' | 'paid'
 type SortOption = 'earliest' | 'latest' | 'price-asc' | 'price-desc' | 'title-asc'
 
-const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'conference', label: 'Conference' },
-  { value: 'hackathon', label: 'Hackathon' },
-  { value: 'workshop', label: 'Workshop' },
-  { value: 'meetup', label: 'Meetup' },
-  { value: 'webinar', label: 'Webinar' },
-]
-
-const FORMAT_FILTERS: { value: FormatFilter; label: string }[] = [
-  { value: 'all', label: 'All Formats' },
-  { value: 'in-person', label: 'In-Person' },
-  { value: 'virtual', label: 'Virtual' },
-  { value: 'hybrid', label: 'Hybrid' },
-]
-
-const PRICE_FILTERS: { value: PriceFilter; label: string }[] = [
-  { value: 'all', label: 'Any Price' },
-  { value: 'free', label: 'Free' },
-  { value: 'paid', label: 'Paid' },
-]
-
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 
 export default function EventsPage() {
+  const { lang, t } = useLocale()
   const [category, setCategory] = useState<CategoryFilter>('all')
   const [format, setFormat] = useState<FormatFilter>('all')
   const [price, setPrice] = useState<PriceFilter>('all')
   const [sort, setSort] = useState<SortOption>('earliest')
+
+  const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
+    { value: 'all', label: t.events.filters.all },
+    { value: 'conference', label: t.events.filters.conference },
+    { value: 'hackathon', label: t.events.filters.hackathon },
+    { value: 'workshop', label: t.events.filters.workshop },
+    { value: 'meetup', label: t.events.filters.meetup },
+    { value: 'webinar', label: t.events.filters.webinar },
+  ]
+
+  const FORMAT_FILTERS: { value: FormatFilter; label: string }[] = [
+    { value: 'all', label: t.events.filters.allFormats },
+    { value: 'in-person', label: t.events.filters.inPerson },
+    { value: 'virtual', label: t.events.filters.virtual },
+    { value: 'hybrid', label: t.events.filters.hybrid },
+  ]
+
+  const PRICE_FILTERS: { value: PriceFilter; label: string }[] = [
+    { value: 'all', label: t.events.filters.anyPrice },
+    { value: 'free', label: t.events.filters.free },
+    { value: 'paid', label: t.events.filters.paid },
+  ]
 
   const stats = useMemo(() => {
     const conferences = EVENTS.filter((e) => e.category === 'conference').length
@@ -321,26 +327,26 @@ export default function EventsPage() {
         case 'price-desc':
           return b.price - a.price
         case 'title-asc':
-          return a.title.localeCompare(b.title)
+          return a.title.localeCompare(b.title, lang)
         default:
           return 0
       }
     })
 
     return list
-  }, [category, format, price, sort])
+  }, [category, format, price, sort, lang])
 
   return (
     <div className="min-h-screen bg-zinc-50">
       {/* Stats bar */}
       <div className="border-b border-zinc-800 bg-black px-4 py-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2">
-          <StatItem value={stats.upcoming} label="Upcoming" color="text-white" />
-          <StatItem value={stats.conferences} label="Conferences" color="text-indigo-400" />
-          <StatItem value={stats.hackathons} label="Hackathons" color="text-orange-400" />
-          <StatItem value={stats.workshops} label="Workshops" color="text-blue-400" />
-          <StatItem value={stats.freeEvents} label="Free Events" color="text-emerald-400" />
-          <StatItem value={stats.cities} label="Cities" color="text-pink-400" />
+          <StatItem value={stats.upcoming} label={t.events.stats.upcoming} color="text-white" />
+          <StatItem value={stats.conferences} label={t.events.stats.conferences} color="text-indigo-400" />
+          <StatItem value={stats.hackathons} label={t.events.stats.hackathons} color="text-orange-400" />
+          <StatItem value={stats.workshops} label={t.events.stats.workshops} color="text-blue-400" />
+          <StatItem value={stats.freeEvents} label={t.events.stats.freeEvents} color="text-emerald-400" />
+          <StatItem value={stats.cities} label={t.events.stats.cities} color="text-pink-400" />
         </div>
       </div>
 
@@ -400,11 +406,11 @@ export default function EventsPage() {
               onChange={(e) => setSort(e.target.value as SortOption)}
               className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             >
-              <option value="earliest">Earliest First</option>
-              <option value="latest">Latest First</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="title-asc">Name A-Z</option>
+              <option value="earliest">{t.events.sort.earliest}</option>
+              <option value="latest">{t.events.sort.latest}</option>
+              <option value="price-asc">{t.events.sort.priceAsc}</option>
+              <option value="price-desc">{t.events.sort.priceDesc}</option>
+              <option value="title-asc">{t.events.sort.titleAsc}</option>
             </select>
           </div>
         </div>
@@ -414,13 +420,13 @@ export default function EventsPage() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl bg-white py-20 shadow-sm ring-1 ring-zinc-100">
-            <h3 className="text-lg font-medium text-zinc-600">No events found</h3>
-            <p className="mt-1 text-sm text-zinc-400">Try adjusting your filters.</p>
+            <h3 className="text-lg font-medium text-zinc-600">{t.events.emptyTitle}</h3>
+            <p className="mt-1 text-sm text-zinc-400">{t.events.emptySubtitle}</p>
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((event) => (
-              <EventCard key={event.id} event={event} />
+              <EventCard key={event.id} event={event} t={t} lang={lang} />
             ))}
           </div>
         )}
@@ -442,11 +448,22 @@ function StatItem({ value, label, color }: { value: number; label: string; color
   )
 }
 
-function EventCard({ event }: { event: Event }) {
+function EventCard({
+  event,
+  t,
+  lang,
+}: {
+  event: Event
+  t: ReturnType<typeof useLocale>['t']
+  lang: string
+}) {
   const cat = CATEGORY_META[event.category]
   const fmt = FORMAT_META[event.format]
   const pct = Math.min(100, Math.round((event.attendees / event.capacity) * 100))
   const isFeatured = event.featured
+
+  const catLabel = t.events.filters[event.category]
+  const fmtLabel = t.events.filters[formatLabelKey(event.format)]
 
   return (
     <div
@@ -472,20 +489,20 @@ function EventCard({ event }: { event: Event }) {
               className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${cat.badge}`}
             >
               {cat.icon}
-              {cat.label}
+              {catLabel}
             </span>
             {isFeatured && (
               <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-300 ring-1 ring-emerald-400/30">
                 <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.368 2.447a1 1 0 00-.363 1.118l1.287 3.958c.3.922-.755 1.688-1.538 1.118l-3.367-2.446a1 1 0 00-1.176 0l-3.367 2.446c-.783.57-1.838-.196-1.538-1.118l1.287-3.958a1 1 0 00-.363-1.118L2.063 9.385c-.783-.57-.38-1.81.588-1.81h4.163a1 1 0 00.95-.69l1.285-3.958z" />
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.368 2.447a1 1 0 00-.363 1.118l1.287 3.958c.3.922-.755 1.688-1.538 1.118l-3.367-2.446a1 1 0 00-1.176 0l-3.367 2.446c-.783.57-1.838-1.118-1.538-1.118l1.287-3.958a1 1 0 00-.363-1.118L2.063 9.385c-.783-.57-.38-1.81.588-1.81h4.163a1 1 0 00.95-.69l1.285-3.958z" />
                 </svg>
-                Featured
+                {t.events.featured}
               </span>
             )}
           </div>
 
           <button
-            aria-label="Bookmark event"
+            aria-label={t.events.bookmark}
             className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/60"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -498,7 +515,7 @@ function EventCard({ event }: { event: Event }) {
         <div className="flex flex-1 flex-col p-5">
           <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-zinc-500">
             <span className={`h-1.5 w-1.5 rounded-full ${fmt.dot}`} />
-            {fmt.label}
+            {fmtLabel}
           </div>
 
           <h3 className="mb-2 text-lg font-semibold leading-6 text-zinc-900">{event.title}</h3>
@@ -510,7 +527,7 @@ function EventCard({ event }: { event: Event }) {
               <svg className="h-4 w-4 shrink-0 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
-              <span>{formatDateRange(event.startDate, event.endDate)}</span>
+              <span>{formatDateRange(event.startDate, event.endDate, lang)}</span>
             </div>
             <div className="flex items-center gap-2 text-sm text-zinc-600">
               <svg className="h-4 w-4 shrink-0 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -533,7 +550,8 @@ function EventCard({ event }: { event: Event }) {
             <div>
               <div className="mb-1 flex items-center justify-between text-xs font-medium text-zinc-500">
                 <span>
-                  {event.attendees.toLocaleString()} / {event.capacity.toLocaleString()} attending
+                  {event.attendees.toLocaleString(lang)} / {event.capacity.toLocaleString(lang)}{' '}
+                  {t.events.attending}
                 </span>
                 <span>{pct}%</span>
               </div>
@@ -544,16 +562,16 @@ function EventCard({ event }: { event: Event }) {
 
             <div className="flex items-center justify-between">
               <span className="text-base font-bold text-zinc-900">
-                {event.price === 0 ? 'Free' : `$${event.price}`}
+                {event.price === 0 ? t.events.filters.free : `$${event.price}`}
               </span>
               <div className="flex items-center gap-2">
                 {isFeatured && (
                   <button className="flex items-center gap-1 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50">
-                    Details
+                    {t.events.details}
                   </button>
                 )}
                 <button className="flex items-center gap-1 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-indigo-700">
-                  {isFeatured ? 'Register Now' : 'View Details'}
+                  {isFeatured ? t.events.registerNow : t.events.viewDetails}
                   <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>

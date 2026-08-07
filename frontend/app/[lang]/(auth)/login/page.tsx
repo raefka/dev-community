@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "../../components/toast";
+import { useToast } from "../../../components/toast";
+import { useLocale } from "@/lib/i18n/locale-provider";
 import { apiFetch, setAccessToken } from "@/lib/api";
 
 const API = "http://localhost:4000";
@@ -10,6 +11,7 @@ const API = "http://localhost:4000";
 export default function LoginPage() {
   const router = useRouter();
   const { showToast } = useToast();
+  const { lang, t } = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -26,12 +28,10 @@ export default function LoginPage() {
       });
 
       setAccessToken(data.accessToken);
-      router.push("/chat");
+      router.push(`/${lang}/chat`);
     } catch (err) {
       showToast(
-        err instanceof Error
-          ? err.message
-          : "Invalid credentials. Please check your email and password.",
+        err instanceof Error ? err.message : t.login.invalidCredentials,
       );
       setLoading(false);
     }
@@ -60,45 +60,42 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <h1 className="text-xl font-bold text-white">DevHub</h1>
-            <p className="text-sm text-zinc-300">Developer Community</p>
+            <h1 className="text-xl font-bold text-white">{t.auth.brand}</h1>
+            <p className="text-sm text-zinc-300">{t.auth.brandTagline}</p>
           </div>
         </div>
 
         {/* Hero */}
         <div className="relative z-10 max-w-xl">
           <h2 className="text-6xl font-bold leading-tight text-white">
-            Build the Future
+            {t.auth.heroTitle1}
             <br />
-            Together
+            {t.auth.heroTitle2}
           </h2>
 
           <p className="mt-6 text-lg leading-8 text-zinc-300">
-            Join a thriving community of developers, collaborate on projects,
-            share knowledge and build amazing software together.
+            {t.auth.heroSubtitle}
           </p>
 
           <div className="mt-10 flex gap-12">
             <div>
               <h3 className="text-4xl font-bold text-white">50K+</h3>
-              <p className="text-zinc-400">Developers</p>
+              <p className="text-zinc-400">{t.auth.statDevelopers}</p>
             </div>
 
             <div>
               <h3 className="text-4xl font-bold text-white">10K+</h3>
-              <p className="text-zinc-400">Projects</p>
+              <p className="text-zinc-400">{t.auth.statProjects}</p>
             </div>
 
             <div>
               <h3 className="text-4xl font-bold text-white">100+</h3>
-              <p className="text-zinc-400">Countries</p>
+              <p className="text-zinc-400">{t.auth.statCountries}</p>
             </div>
           </div>
 
           <div className="mt-14">
-            <p className="mb-4 text-sm text-zinc-400">
-              Trusted by developers from
-            </p>
+            <p className="mb-4 text-sm text-zinc-400">{t.auth.trustedBy}</p>
 
             <div className="flex gap-4">
               {["GitHub", "GitLab", "Stack"].map((item) => (
@@ -117,16 +114,14 @@ export default function LoginPage() {
       {/* RIGHT SIDE */}
       <div className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-md">
-          <h1 className="text-4xl font-bold text-zinc-900">Welcome Back</h1>
+          <h1 className="text-4xl font-bold text-zinc-900">{t.login.title}</h1>
 
-          <p className="mt-2 text-zinc-500">
-            Sign in to continue to the developer community
-          </p>
+          <p className="mt-2 text-zinc-500">{t.login.subtitle}</p>
 
           <form onSubmit={handleLogin} className="mt-8 space-y-5">
             <div>
               <label className="mb-2 block text-sm font-medium">
-                Email Address
+                {t.login.email}
               </label>
 
               <input
@@ -134,13 +129,15 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="developer@example.com"
+                placeholder={t.login.emailPlaceholder}
                 className="w-full rounded-xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Password</label>
+              <label className="mb-2 block text-sm font-medium">
+                {t.login.password}
+              </label>
 
               <input
                 type="password"
@@ -157,7 +154,7 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full rounded-xl bg-zinc-950 py-3 font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? t.login.signingIn : t.login.signIn}
             </button>
           </form>
 
@@ -169,7 +166,7 @@ export default function LoginPage() {
 
             <div className="relative flex justify-center">
               <span className="bg-white px-4 text-sm text-zinc-400">
-                or continue with
+                {t.login.orContinueWith}
               </span>
             </div>
           </div>
@@ -197,23 +194,21 @@ export default function LoginPage() {
                 fill="#EA4335"
               />
             </svg>
-            Continue with Google
+            {t.login.continueWithGoogle}
           </button>
 
           {/* Footer */}
           <div className="my-8 flex items-center gap-4">
             <div className="h-px flex-1 bg-zinc-200" />
-            <span className="text-sm text-zinc-400">
-              Don't have an account?
-            </span>
+            <span className="text-sm text-zinc-400">{t.login.noAccount}</span>
             <div className="h-px flex-1 bg-zinc-200" />
           </div>
 
           <button
-            onClick={() => router.push("/signup")}
+            onClick={() => router.push(`/${lang}/signup`)}
             className="w-full rounded-xl border border-zinc-300 py-3 font-medium transition hover:bg-zinc-50"
           >
-            Create Account
+            {t.login.createAccount}
           </button>
         </div>
       </div>

@@ -1,0 +1,265 @@
+{
+  "meta": {
+    "title": "Dev Community",
+    "description": "Plateforme communautaire des développeurs"
+  },
+  "nav": {
+    "home": "Accueil",
+    "events": "Événements",
+    "chat": "Chat",
+    "login": "Connexion",
+    "signup": "Inscription"
+  },
+  "home": {
+    "badge": "Votre hub communautaire de développeurs",
+    "heroTitle1": "Là où les développeurs",
+    "heroTitleGradient": "se connectent, créent,",
+    "heroTitle2": "et grandissent ensemble.",
+    "heroSubtitle": "Un seul endroit pour discuter en temps réel, découvrir et réserver des événements tech, et rester informé — sur le web ou directement depuis Telegram.",
+    "getStarted": "Commencer",
+    "exploreEvents": "Explorer les événements",
+    "chips": {
+      "free": "Gratuit à rejoindre",
+      "chat": "Chat en temps réel",
+      "telegram": "Bot Telegram",
+      "googleSso": "Google SSO"
+    },
+    "stats": {
+      "realtime": {
+        "value": "Temps réel",
+        "label": "Chat WebSocket et notifications"
+      },
+      "channels": {
+        "value": "Canaux",
+        "label": "Créez, rejoignez et quittez des sujets"
+      },
+      "platforms": {
+        "value": "2 plateformes",
+        "label": "Application web et bot Telegram"
+      },
+      "jwt": {
+        "value": "Auth JWT",
+        "label": "Jetons d'accès + de rafraîchissement"
+      }
+    },
+    "features": {
+      "badge": "Fonctionnalités",
+      "title": "Tout ce dont votre communauté a besoin pour prospérer",
+      "subtitle": "Six capacités clés, une expérience fluide — conçue pour les développeurs qui veulent se connecter, partager et livrer.",
+      "items": {
+        "chat": {
+          "title": "Chat en temps réel",
+          "description": "Créez, rejoignez et quittez des canaux par sujet, puis échangez des messages instantanément via WebSockets — sans actualiser la page.",
+          "tag": "WebSocket"
+        },
+        "events": {
+          "title": "Événements et meetups",
+          "description": "Découvrez des événements tech avec recherche, filtres et tri. Créez vos propres meetups, hackathons et webinaires pour la communauté.",
+          "tag": "Parcourir et créer"
+        },
+        "booking": {
+          "title": "Réservation en un clic",
+          "description": "Réservez votre place en quelques secondes avec protection contre les doublons et limites de capacité, confirmé instantanément.",
+          "tag": "Sensible à la capacité"
+        },
+        "notifications": {
+          "title": "Notifications intelligentes",
+          "description": "Restez informé avec des alertes en temps réel pour les réservations, les mises à jour d'événements et les nouveaux messages — badges non lus et tout marquer comme lu inclus.",
+          "tag": "Temps réel"
+        },
+        "telegram": {
+          "title": "Intégration Telegram",
+          "description": "Associez votre compte Telegram et contrôlez tout depuis le bot : /me, /events, /bookings et /notifications depuis votre téléphone.",
+          "tag": "Commandes du bot"
+        },
+        "auth": {
+          "title": "Authentification sécurisée",
+          "description": "Inscrivez-vous par e-mail/mot de passe ou continuez avec Google. Les jetons d'accès JWT avec sessions de rafraîchissement rotatives vous protègent.",
+          "tag": "Google SSO"
+        }
+      }
+    },
+    "howItWorks": {
+      "badge": "Comment ça marche",
+      "title": "Opérationnel en quelques minutes",
+      "subtitle": "De l'inscription à votre première conversation et réservation — trois étapes simples.",
+      "steps": [
+        {
+          "title": "Rejoignez la communauté",
+          "description": "Créez votre compte en quelques secondes avec un e-mail ou votre compte Google."
+        },
+        {
+          "title": "Explorez et participez",
+          "description": "Parcourez les événements, réservez votre place, rejoignez des canaux et commencez à discuter en temps réel."
+        },
+        {
+          "title": "Restez connecté",
+          "description": "Recevez des notifications partout — sur le web et directement dans Telegram."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Prêt à rejoindre votre communauté ?",
+      "subtitle": "Créez un compte gratuit, trouvez votre prochain événement et lancez une conversation dès aujourd'hui.",
+      "signup": "Inscription gratuite",
+      "login": "Connexion"
+    },
+    "footer": {
+      "brand": "Dev Community",
+      "copyright": "© {year} Dev Community"
+    }
+  },
+  "auth": {
+    "brand": "DevHub",
+    "brandTagline": "Communauté des développeurs",
+    "heroTitle1": "Construisons l'avenir",
+    "heroTitle2": "ensemble",
+    "heroSubtitle": "Rejoignez une communauté florissante de développeurs, collaborez sur des projets, partagez vos connaissances et créez ensemble des logiciels extraordinaires.",
+    "heroSubtitleSignup": "Rejoignez une communauté florissante de développeurs, partagez vos projets, collaborez et créez ensemble des produits extraordinaires.",
+    "statDevelopers": "Développeurs",
+    "statProjects": "Projets",
+    "statCountries": "Pays",
+    "trustedBy": "Ils font confiance aux développeurs"
+  },
+  "login": {
+    "title": "Bon retour parmi nous",
+    "subtitle": "Connectez-vous pour continuer vers la communauté des développeurs",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "emailPlaceholder": "developpeur@exemple.com",
+    "signIn": "Se connecter",
+    "signingIn": "Connexion en cours...",
+    "orContinueWith": "ou continuer avec",
+    "continueWithGoogle": "Continuer avec Google",
+    "noAccount": "Pas encore de compte ?",
+    "createAccount": "Créer un compte",
+    "invalidCredentials": "Identifiants invalides. Veuillez vérifier votre e-mail et votre mot de passe."
+  },
+  "signup": {
+    "title": "Créez votre compte",
+    "subtitle": "Commencez votre aventure avec notre communauté de développeurs",
+    "username": "Nom d'utilisateur",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "usernamePlaceholder": "votre_pseudo",
+    "emailPlaceholder": "developpeur@exemple.com",
+    "agreeTerms": "J'accepte les Conditions d'utilisation et la Politique de confidentialité",
+    "termsOfService": "Conditions d'utilisation",
+    "privacyPolicy": "Politique de confidentialité",
+    "createAccount": "Créer un compte",
+    "creatingAccount": "Création du compte...",
+    "hasAccount": "Vous avez déjà un compte ?",
+    "signInInstead": "Se connecter à la place",
+    "mustAcceptTerms": "Vous devez accepter les Conditions d'utilisation et la Politique de confidentialité pour créer un compte.",
+    "accountCreated": "Compte créé avec succès ! Vous pouvez maintenant vous connecter.",
+    "registrationFailed": "Échec de l'inscription. Veuillez réessayer.",
+    "connectionError": "Impossible de se connecter au serveur. Veuillez vérifier votre connexion internet et réessayer."
+  },
+  "events": {
+    "stats": {
+      "upcoming": "À venir",
+      "conferences": "Conférences",
+      "hackathons": "Hackathons",
+      "workshops": "Ateliers",
+      "freeEvents": "Événements gratuits",
+      "cities": "Villes"
+    },
+    "filters": {
+      "all": "Tous",
+      "conference": "Conférence",
+      "hackathon": "Hackathon",
+      "workshop": "Atelier",
+      "meetup": "Meetup",
+      "webinar": "Webinaire",
+      "allFormats": "Tous les formats",
+      "inPerson": "Présentiel",
+      "virtual": "Virtuel",
+      "hybrid": "Hybride",
+      "anyPrice": "Tous les prix",
+      "free": "Gratuit",
+      "paid": "Payant"
+    },
+    "sort": {
+      "earliest": "Plus proche en premier",
+      "latest": "Plus récent en premier",
+      "priceAsc": "Prix : croissant",
+      "priceDesc": "Prix : décroissant",
+      "titleAsc": "Nom A-Z"
+    },
+    "emptyTitle": "Aucun événement trouvé",
+    "emptySubtitle": "Essayez d'ajuster vos filtres.",
+    "featured": "À la une",
+    "bookmark": "Mettre en favori",
+    "attending": "participants",
+    "details": "Détails",
+    "registerNow": "S'inscrire maintenant",
+    "viewDetails": "Voir les détails"
+  },
+  "eventDetail": {
+    "pastEvent": "Événement passé",
+    "by": "par",
+    "registered": "inscrits",
+    "tabs": {
+      "about": "À propos",
+      "schedule": "Programme",
+      "speakers": "Intervenants"
+    },
+    "whatYouGet": "Ce que vous obtenez",
+    "ticketPrice": "Prix du billet",
+    "free": "Gratuit",
+    "noCreditCard": "Aucune carte de crédit requise",
+    "attending": "participants",
+    "registerNow": "S'inscrire maintenant",
+    "eventDetails": "Détails de l'événement",
+    "days": "jours",
+    "eventFormat": "Format de l'événement",
+    "organizer": "Organisateur",
+    "capacity": "capacité"
+  },
+  "chat": {
+    "loginTitle": "Connexion au chat",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "nameOptional": "Nom (optionnel)",
+    "signUp": "S'inscrire",
+    "logIn": "Se connecter",
+    "or": "ou",
+    "signInWithGoogle": "Se connecter avec Google",
+    "alreadyHaveAccount": "Vous avez déjà un compte ?",
+    "noAccount": "Pas encore de compte ?",
+    "signUpAction": "S'inscrire",
+    "logInAction": "Se connecter",
+    "channels": "Canaux",
+    "telegramLinkToken": "Jeton de liaison Telegram :",
+    "sendTokenToBot": "Envoyez ce jeton au bot :",
+    "useLinkCommand": "Utilisez /link <jeton> dans le chat du bot",
+    "copyToken": "Copier le jeton",
+    "copied": "Copié !",
+    "linkTelegram": "Associer le compte Telegram",
+    "members": "membres",
+    "leave": "Quitter",
+    "join": "Rejoindre",
+    "channelName": "Nom du canal",
+    "descriptionOptional": "Description (optionnelle)",
+    "createChannel": "+ Créer un canal",
+    "messagePlaceholder": "Message #{channel}",
+    "send": "Envoyer",
+    "selectChannel": "Sélectionnez un canal pour commencer à discuter",
+    "failedLoadChannels": "Échec du chargement des canaux",
+    "failedLoadMessages": "Échec du chargement des messages",
+    "failedCreateChannel": "Échec de la création du canal",
+    "failedJoinChannel": "Échec pour rejoindre le canal",
+    "failedLeaveChannel": "Échec pour quitter le canal",
+    "accountCreated": "Compte créé ! Veuillez vous connecter.",
+    "authFailed": "Échec de l'authentification. Veuillez réessayer.",
+    "failedLinkToken": "Échec de la génération du jeton de liaison"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Tout marquer comme lu",
+    "empty": "Aucune notification"
+  },
+  "languageSwitcher": {
+    "label": "Changer de langue"
+  }
+}

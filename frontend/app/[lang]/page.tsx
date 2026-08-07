@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import {
   Navbar,
   NavBody,
@@ -29,124 +30,92 @@ import {
   Globe,
   Zap,
 } from "lucide-react";
+import { getDictionary, isLocale } from "@/lib/i18n/dictionaries";
 
-const items = [
-  { name: "Home", link: "/" },
-  { name: "Events", link: "/events" },
-  { name: "Chat", link: "/chat" },
-  { name: "Login", link: "/login" },
-];
+const FEATURE_ICONS = [
+  MessageSquare,
+  CalendarDays,
+  TicketCheck,
+  BellRing,
+  Send,
+  ShieldCheck,
+] as const;
 
-const features = [
+const FEATURE_ACCENTS = [
   {
-    icon: MessageSquare,
-    title: "Real-Time Chat",
-    description:
-      "Create, join, and leave topic channels, then exchange messages instantly over WebSockets — no page refresh needed.",
-    tag: "WebSocket",
     accent: "bg-blue-500/10 text-blue-600 ring-blue-500/20",
     iconBg: "bg-blue-500/10 text-blue-600",
   },
   {
-    icon: CalendarDays,
-    title: "Events & Meetups",
-    description:
-      "Discover tech events with search, filters, and sorting. Create your own meetups, hackathons, and webinars for the community.",
-    tag: "Browse & create",
     accent: "bg-indigo-500/10 text-indigo-600 ring-indigo-500/20",
     iconBg: "bg-indigo-500/10 text-indigo-600",
   },
   {
-    icon: TicketCheck,
-    title: "One-Click Booking",
-    description:
-      "Reserve your spot in seconds with duplicate-booking protection and participant capacity limits, confirmed instantly.",
-    tag: "Capacity aware",
     accent: "bg-emerald-500/10 text-emerald-600 ring-emerald-500/20",
     iconBg: "bg-emerald-500/10 text-emerald-600",
   },
   {
-    icon: BellRing,
-    title: "Smart Notifications",
-    description:
-      "Stay in the loop with real-time alerts for bookings, event updates, and new messages — unread badges and mark-all-read included.",
-    tag: "Real-time",
     accent: "bg-amber-500/10 text-amber-600 ring-amber-500/20",
     iconBg: "bg-amber-500/10 text-amber-600",
   },
   {
-    icon: Send,
-    title: "Telegram Integration",
-    description:
-      "Link your Telegram account and control everything from the bot: /me, /events, /bookings, and /notifications from your phone.",
-    tag: "Bot commands",
     accent: "bg-sky-500/10 text-sky-600 ring-sky-500/20",
     iconBg: "bg-sky-500/10 text-sky-600",
   },
   {
-    icon: ShieldCheck,
-    title: "Secure Authentication",
-    description:
-      "Sign up with email/password or continue with Google. JWT access tokens with rotating refresh sessions keep you protected.",
-    tag: "Google SSO",
     accent: "bg-rose-500/10 text-rose-600 ring-rose-500/20",
     iconBg: "bg-rose-500/10 text-rose-600",
   },
-];
+] as const;
 
-const steps = [
-  {
-    icon: UserPlus,
-    step: "01",
-    title: "Join the community",
-    description:
-      "Create your account in seconds with an email or your Google account.",
-  },
-  {
-    icon: Compass,
-    step: "02",
-    title: "Explore & engage",
-    description:
-      "Browse events, book your seat, join channels, and start chatting in real time.",
-  },
-  {
-    icon: Bell,
-    step: "03",
-    title: "Stay connected",
-    description:
-      "Get notifications everywhere — on the web and directly in Telegram.",
-  },
-];
+const STEP_ICONS = [UserPlus, Compass, Bell] as const;
 
-const stats = [
-  {
-    icon: Zap,
-    value: "Real-time",
-    label: "WebSocket chat & notifications",
-  },
-  {
-    icon: Hash,
-    value: "Channels",
-    label: "Create, join & leave topics",
-  },
-  {
-    icon: Globe,
-    value: "2 platforms",
-    label: "Web app & Telegram bot",
-  },
-  {
-    icon: ShieldCheck,
-    value: "JWT auth",
-    label: "Access + refresh tokens",
-  },
-];
+const STAT_META = [
+  { icon: Zap, key: "realtime" },
+  { icon: Hash, key: "channels" },
+  { icon: Globe, key: "platforms" },
+  { icon: ShieldCheck, key: "jwt" },
+] as const;
 
-export default function Home() {
+export default async function Home({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+  const t = getDictionary(lang);
+
+  const items = [
+    { name: t.nav.home, link: `/${lang}` },
+    { name: t.nav.events, link: `/${lang}/events` },
+    { name: t.nav.chat, link: `/${lang}/chat` },
+    { name: t.nav.login, link: `/${lang}/login` },
+  ];
+
+  const features = Object.values(t.home.features.items).map((feature, i) => ({
+    icon: FEATURE_ICONS[i],
+    ...feature,
+    ...FEATURE_ACCENTS[i],
+  }));
+
+  const steps = t.home.howItWorks.steps.map((step, i) => ({
+    icon: STEP_ICONS[i],
+    step: `0${i + 1}`,
+    ...step,
+  }));
+
+  const stats = STAT_META.map(({ icon, key }) => ({
+    icon,
+    key,
+    ...t.home.stats[key],
+  }));
+
   return (
     <>
       <Navbar>
         <NavBody>
-          <NavbarLogo />
+          <NavbarLogo label={t.home.footer.brand} />
           <NavItems items={items} />
         </NavBody>
       </Navbar>
@@ -163,53 +132,52 @@ export default function Home() {
             className="mb-6 gap-1.5 rounded-full border-white/15 bg-white/5 px-3 py-1 text-white/80 hover:bg-white/10"
           >
             <Sparkles className="size-3.5 text-amber-400" />
-            Your developer community hub
+            {t.home.badge}
           </Badge>
 
           <h1 className="text-balance text-4xl font-semibold tracking-tight text-white sm:text-6xl">
-            Where developers{" "}
+            {t.home.heroTitle1}{" "}
             <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-              connect, build,
+              {t.home.heroTitleGradient}
             </span>{" "}
-            and grow together.
+            {t.home.heroTitle2}
           </h1>
 
           <p className="mt-6 max-w-2xl text-pretty text-base leading-7 text-zinc-400 sm:text-lg">
-            One place to chat in real time, discover and book tech events, and
-            stay in the loop — on the web or straight from your Telegram.
+            {t.home.heroSubtitle}
           </p>
 
           <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
             <Button
               size="lg"
-              render={<a href="/signup" />}
+              render={<a href={`/${lang}/signup`} />}
               className="h-12 bg-white px-8 text-base text-zinc-950 hover:bg-zinc-200"
             >
-              Get Started
+              {t.home.getStarted}
               <ArrowRight data-icon="inline-end" />
             </Button>
             <Button
               size="lg"
               variant="outline"
-              render={<a href="/events" />}
+              render={<a href={`/${lang}/events`} />}
               className="h-12 border-white/20 bg-white/10 px-8 text-base text-white hover:bg-white/20"
             >
-              Explore Events
+              {t.home.exploreEvents}
             </Button>
           </div>
 
           <div className="mt-12 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-zinc-500">
             <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
-              Free to join
+              {t.home.chips.free}
             </span>
             <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
-              Real-time chat
+              {t.home.chips.chat}
             </span>
             <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
-              Telegram bot
+              {t.home.chips.telegram}
             </span>
             <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
-              Google SSO
+              {t.home.chips.googleSso}
             </span>
           </div>
         </div>
@@ -219,7 +187,7 @@ export default function Home() {
       <section className="border-b border-zinc-200 bg-white">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((stat) => (
-            <div key={stat.value} className="flex flex-col gap-2">
+            <div key={stat.key} className="flex flex-col gap-2">
               <stat.icon className="size-5 text-zinc-400" />
               <div className="text-xl font-semibold text-zinc-900">
                 {stat.value}
@@ -234,14 +202,13 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-6 py-24">
         <div className="mx-auto max-w-2xl text-center">
           <Badge className="mb-4 rounded-full bg-indigo-50 text-indigo-600 ring-1 ring-indigo-500/20">
-            Features
+            {t.home.features.badge}
           </Badge>
           <h2 className="text-balance text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
-            Everything your community needs to thrive
+            {t.home.features.title}
           </h2>
           <p className="mt-4 text-pretty text-base text-zinc-500">
-            Six core capabilities, one seamless experience — designed for
-            developers who want to connect, share, and ship.
+            {t.home.features.subtitle}
           </p>
         </div>
 
@@ -282,14 +249,13 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-6 py-24">
           <div className="mx-auto max-w-2xl text-center">
             <Badge className="mb-4 rounded-full bg-indigo-50 text-indigo-600 ring-1 ring-indigo-500/20">
-              How it works
+              {t.home.howItWorks.badge}
             </Badge>
             <h2 className="text-balance text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
-              Up and running in minutes
+              {t.home.howItWorks.title}
             </h2>
             <p className="mt-4 text-base text-zinc-500">
-              From signup to your first conversation and booking — three simple
-              steps.
+              {t.home.howItWorks.subtitle}
             </p>
           </div>
 
@@ -325,28 +291,27 @@ export default function Home() {
           <div className="pointer-events-none absolute -bottom-24 right-0 h-64 w-64 rounded-full bg-pink-600/20 blur-3xl" />
           <div className="relative">
             <h2 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Ready to join your community?
+              {t.home.cta.title}
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-pretty text-base text-zinc-400">
-              Create a free account, find your next event, and start a
-              conversation today.
+              {t.home.cta.subtitle}
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Button
                 size="lg"
-                render={<a href="/signup" />}
+                render={<a href={`/${lang}/signup`} />}
                 className="h-12 bg-white px-8 text-base text-zinc-950 hover:bg-zinc-200"
               >
-                Sign Up Free
+                {t.home.cta.signup}
                 <ArrowRight data-icon="inline-end" />
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                render={<a href="/login" />}
+                render={<a href={`/${lang}/login`} />}
                 className="h-12 border-white/20 bg-white/10 px-8 text-base text-white hover:bg-white/20"
               >
-                Log In
+                {t.home.cta.login}
               </Button>
             </div>
           </div>
@@ -360,7 +325,7 @@ export default function Home() {
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-xs font-bold text-white">
               &lt;/&gt;
             </span>
-            Dev Community
+            {t.home.footer.brand}
           </div>
           <nav className="flex flex-wrap items-center justify-center gap-6 text-sm text-zinc-500">
             {items.map((item) => (
@@ -374,7 +339,10 @@ export default function Home() {
             ))}
           </nav>
           <p className="text-xs text-zinc-400">
-            © {new Date().getFullYear()} Dev Community
+            {t.home.footer.copyright.replace(
+              "{year}",
+              String(new Date().getFullYear()),
+            )}
           </p>
         </div>
       </footer>

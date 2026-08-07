@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useParams } from 'next/navigation'
+import { useLocale } from '@/lib/i18n/locale-provider'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -9,6 +10,18 @@ import { useParams } from 'next/navigation'
 
 type EventCategory = 'conference' | 'hackathon' | 'workshop' | 'meetup' | 'webinar'
 type EventFormat = 'in-person' | 'virtual' | 'hybrid'
+type FormatFilterKey = 'inPerson' | 'virtual' | 'hybrid'
+
+function formatLabelKey(format: EventFormat): FormatFilterKey {
+  switch (format) {
+    case 'in-person':
+      return 'inPerson'
+    case 'virtual':
+      return 'virtual'
+    case 'hybrid':
+      return 'hybrid'
+  }
+}
 
 type ScheduleItem = {
   id: number
@@ -95,29 +108,29 @@ const EVENT_DETAILS: Record<number, EventDetail> = {
 // Presentation helpers
 // ---------------------------------------------------------------------------
 
-const CATEGORY_META: Record<EventCategory, { label: string; badge: string }> = {
-  hackathon: { label: 'Hackathon', badge: 'bg-orange-500/90 text-white' },
-  conference: { label: 'Conference', badge: 'bg-indigo-500/90 text-white' },
-  workshop: { label: 'Workshop', badge: 'bg-emerald-500/90 text-white' },
-  meetup: { label: 'Meetup', badge: 'bg-amber-500/90 text-white' },
-  webinar: { label: 'Webinar', badge: 'bg-purple-500/90 text-white' },
+const CATEGORY_META: Record<EventCategory, { badge: string }> = {
+  hackathon: { badge: 'bg-orange-500/90 text-white' },
+  conference: { badge: 'bg-indigo-500/90 text-white' },
+  workshop: { badge: 'bg-emerald-500/90 text-white' },
+  meetup: { badge: 'bg-amber-500/90 text-white' },
+  webinar: { badge: 'bg-purple-500/90 text-white' },
 }
 
-const FORMAT_META: Record<EventFormat, { label: string; dot: string }> = {
-  'in-person': { label: 'In-Person', dot: 'bg-emerald-400' },
-  virtual: { label: 'Virtual', dot: 'bg-purple-400' },
-  hybrid: { label: 'Hybrid', dot: 'bg-orange-400' },
+const FORMAT_META: Record<EventFormat, { dot: string }> = {
+  'in-person': { dot: 'bg-emerald-400' },
+  virtual: { dot: 'bg-purple-400' },
+  hybrid: { dot: 'bg-orange-400' },
 }
 
-function formatDateRange(start: string, end: string) {
+function formatDateRange(start: string, end: string, locale: string) {
   const s = new Date(start)
   const e = new Date(end)
   const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
   const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()
-  const startStr = s.toLocaleDateString('en-US', opts)
+  const startStr = s.toLocaleDateString(locale, opts)
   const endStr = sameMonth
-    ? e.toLocaleDateString('en-US', { day: 'numeric', year: 'numeric' })
-    : e.toLocaleDateString('en-US', { ...opts, year: 'numeric' })
+    ? e.toLocaleDateString(locale, { day: 'numeric', year: 'numeric' })
+    : e.toLocaleDateString(locale, { ...opts, year: 'numeric' })
   const days = Math.round((e.getTime() - s.getTime()) / 86400000) + 1
   return { range: `${startStr} \u2013 ${endStr}`, days }
 }
@@ -130,6 +143,7 @@ type Tab = 'about' | 'schedule' | 'speakers'
 
 export default function EventDetailPage() {
   const params = useParams<{ id: string }>()
+  const { lang, t } = useLocale()
   const eventId = Number(params?.id ?? 1)
   const event = EVENT_DETAILS[eventId] ?? EVENT_DETAILS[1]
 
@@ -137,8 +151,11 @@ export default function EventDetailPage() {
 
   const cat = CATEGORY_META[event.category]
   const fmt = FORMAT_META[event.format]
-  const { range, days } = formatDateRange(event.startDate, event.endDate)
+  const { range, days } = formatDateRange(event.startDate, event.endDate, lang)
   const pct = Math.min(100, Math.round((event.registered / event.capacity) * 100))
+
+  const catLabel = t.events.filters[event.category]
+  const fmtLabel = t.events.filters[formatLabelKey(event.format)]
 
   return (
     <div className="min-h-screen bg-zinc-50">
@@ -155,11 +172,11 @@ export default function EventDetailPage() {
               <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M11 3a1 1 0 10-2 0v6H4a1 1 0 000 2h5v6a1 1 0 102 0v-6h5a1 1 0 100-2h-5V3z" />
               </svg>
-              {cat.label}
+              {catLabel}
             </span>
             <span className="flex items-center gap-1.5 text-xs font-medium text-white/90">
               <span className={`h-1.5 w-1.5 rounded-full ${fmt.dot}`} />
-              {fmt.label}
+              {fmtLabel}
             </span>
           </div>
 
@@ -168,7 +185,7 @@ export default function EventDetailPage() {
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              Past event
+              {t.eventDetail.pastEvent}
             </span>
           )}
         </div>
@@ -186,13 +203,14 @@ export default function EventDetailPage() {
                 <svg className="h-4 w-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2M5 21H3m4-14h6m-6 4h6m-6 4h4" />
                 </svg>
-                by <span className="font-semibold text-zinc-800">{event.organizer.name}</span>
+                {t.eventDetail.by}{' '}
+                <span className="font-semibold text-zinc-800">{event.organizer.name}</span>
               </span>
               <span className="flex items-center gap-1.5 text-indigo-600">
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                 </svg>
-                {event.registered.toLocaleString()} registered
+                {event.registered.toLocaleString(lang)} {t.eventDetail.registered}
               </span>
             </div>
 
@@ -210,13 +228,13 @@ export default function EventDetailPage() {
             {/* Tabs */}
             <div className="mb-6 flex items-center gap-6 border-b border-zinc-200">
               <TabButton active={tab === 'about'} onClick={() => setTab('about')}>
-                About
+                {t.eventDetail.tabs.about}
               </TabButton>
               <TabButton active={tab === 'schedule'} onClick={() => setTab('schedule')} count={event.schedule.length}>
-                Schedule
+                {t.eventDetail.tabs.schedule}
               </TabButton>
               <TabButton active={tab === 'speakers'} onClick={() => setTab('speakers')} count={event.speakers.length}>
-                Speakers
+                {t.eventDetail.tabs.speakers}
               </TabButton>
             </div>
 
@@ -228,7 +246,7 @@ export default function EventDetailPage() {
                   ))}
                 </div>
 
-                <h2 className="mb-4 mt-8 text-lg font-bold text-zinc-900">What you get</h2>
+                <h2 className="mb-4 mt-8 text-lg font-bold text-zinc-900">{t.eventDetail.whatYouGet}</h2>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {event.whatYouGet.map((item, i) => (
                     <div
@@ -288,17 +306,18 @@ export default function EventDetailPage() {
           <div className="space-y-6 lg:col-span-1">
             <div className="sticky top-6 space-y-6">
               <div className="rounded-2xl border border-zinc-200 bg-white p-6">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Ticket Price</p>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{t.eventDetail.ticketPrice}</p>
                 <p className="mb-1 text-3xl font-bold text-zinc-900">
-                  {event.price === 0 ? 'Free' : `$${event.price}`}
+                  {event.price === 0 ? t.eventDetail.free : `$${event.price}`}
                 </p>
                 {event.price === 0 && (
-                  <p className="mb-4 text-sm font-medium text-emerald-600">No credit card required</p>
+                  <p className="mb-4 text-sm font-medium text-emerald-600">{t.eventDetail.noCreditCard}</p>
                 )}
 
                 <div className="mb-4">
                   <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-zinc-500">
-                    {event.registered.toLocaleString()} / {event.capacity.toLocaleString()} attending
+                    {event.registered.toLocaleString(lang)} / {event.capacity.toLocaleString(lang)}{' '}
+                    {t.eventDetail.attending}
                   </p>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
                     <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pct}%` }} />
@@ -309,12 +328,12 @@ export default function EventDetailPage() {
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6M5 5h14a1 1 0 011 1v3a2 2 0 000 4v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3a2 2 0 000-4V6a1 1 0 011-1z" />
                   </svg>
-                  Register Now
+                  {t.eventDetail.registerNow}
                 </button>
               </div>
 
               <div className="rounded-2xl border border-zinc-200 bg-white p-6">
-                <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-zinc-400">Event Details</p>
+                <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-zinc-400">{t.eventDetail.eventDetails}</p>
                 <ul className="space-y-4">
                   <DetailRow
                     icon={
@@ -323,7 +342,7 @@ export default function EventDetailPage() {
                       </svg>
                     }
                     label={range}
-                    sublabel={`${days} days`}
+                    sublabel={`${days} ${t.eventDetail.days}`}
                   />
                   <DetailRow
                     icon={
@@ -341,8 +360,8 @@ export default function EventDetailPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
                     }
-                    label={`${event.registered.toLocaleString()} attending`}
-                    sublabel={`${event.capacity.toLocaleString()} capacity`}
+                    label={`${event.registered.toLocaleString(lang)} ${t.eventDetail.attending}`}
+                    sublabel={`${event.capacity.toLocaleString(lang)} ${t.eventDetail.capacity}`}
                   />
                   <DetailRow
                     icon={
@@ -350,8 +369,8 @@ export default function EventDetailPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zM3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 010 18 15 15 0 010-18z" />
                       </svg>
                     }
-                    label={fmt.label}
-                    sublabel="Event format"
+                    label={fmtLabel}
+                    sublabel={t.eventDetail.eventFormat}
                   />
                   <DetailRow
                     icon={
@@ -360,7 +379,7 @@ export default function EventDetailPage() {
                       </svg>
                     }
                     label={event.organizer.name}
-                    sublabel="Organizer"
+                    sublabel={t.eventDetail.organizer}
                   />
                 </ul>
               </div>

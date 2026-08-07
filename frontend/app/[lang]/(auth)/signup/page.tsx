@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "../../components/toast";
+import { useToast } from "../../../components/toast";
+import { useLocale } from "@/lib/i18n/locale-provider";
 
 const API = "http://localhost:4000";
 
 export default function SignupPage() {
   const router = useRouter();
   const { showToast } = useToast();
+  const { lang, t } = useLocale();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,9 +23,7 @@ export default function SignupPage() {
     e.preventDefault();
 
     if (!acceptedTerms) {
-      showToast(
-        "You must accept the Terms of Service and Privacy Policy to create an account.",
-      );
+      showToast(t.signup.mustAcceptTerms);
       return;
     }
 
@@ -48,18 +48,16 @@ export default function SignupPage() {
         showToast(
           data.message?.[0] ||
             data.message ||
-            "Registration failed. Please try again.",
+            t.signup.registrationFailed,
         );
         setLoading(false);
         return;
       }
 
-      showToast("Account created successfully! You can now log in.", "success");
-      setTimeout(() => router.push("/login"), 1500);
+      showToast(t.signup.accountCreated, "success");
+      setTimeout(() => router.push(`/${lang}/login`), 1500);
     } catch {
-      showToast(
-        "Unable to connect to the server. Please check your internet connection and try again.",
-      );
+      showToast(t.signup.connectionError);
     }
 
     setLoading(false);
@@ -83,44 +81,41 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <h1 className="text-xl font-bold text-white">DevHub</h1>
-            <p className="text-sm text-zinc-300">Developer Community</p>
+            <h1 className="text-xl font-bold text-white">{t.auth.brand}</h1>
+            <p className="text-sm text-zinc-300">{t.auth.brandTagline}</p>
           </div>
         </div>
 
         <div className="relative z-10 max-w-xl">
           <h2 className="text-6xl font-bold leading-tight text-white">
-            Build the Future
+            {t.auth.heroTitle1}
             <br />
-            Together
+            {t.auth.heroTitle2}
           </h2>
 
           <p className="mt-6 text-lg leading-8 text-zinc-300">
-            Join a thriving community of developers, share your projects,
-            collaborate, and build amazing products together.
+            {t.auth.heroSubtitleSignup}
           </p>
 
           <div className="mt-10 flex gap-12">
             <div>
               <h3 className="text-4xl font-bold text-white">50K+</h3>
-              <p className="text-zinc-400">Developers</p>
+              <p className="text-zinc-400">{t.auth.statDevelopers}</p>
             </div>
 
             <div>
               <h3 className="text-4xl font-bold text-white">10K+</h3>
-              <p className="text-zinc-400">Projects</p>
+              <p className="text-zinc-400">{t.auth.statProjects}</p>
             </div>
 
             <div>
               <h3 className="text-4xl font-bold text-white">100+</h3>
-              <p className="text-zinc-400">Countries</p>
+              <p className="text-zinc-400">{t.auth.statCountries}</p>
             </div>
           </div>
 
           <div className="mt-14">
-            <p className="mb-4 text-sm text-zinc-400">
-              Trusted by developers from
-            </p>
+            <p className="mb-4 text-sm text-zinc-400">{t.auth.trustedBy}</p>
 
             <div className="flex gap-4">
               {["GitHub", "GitLab", "Stack"].map((item) => (
@@ -140,30 +135,30 @@ export default function SignupPage() {
       <div className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-md">
           <h1 className="text-4xl font-bold text-zinc-900">
-            Create Your Account
+            {t.signup.title}
           </h1>
 
-          <p className="mt-2 text-zinc-500">
-            Start your journey with our developer community
-          </p>
+          <p className="mt-2 text-zinc-500">{t.signup.subtitle}</p>
 
           <form onSubmit={handleSignup} className="mt-8 space-y-5">
             <div>
-              <label className="mb-2 block text-sm font-medium">Username</label>
+              <label className="mb-2 block text-sm font-medium">
+                {t.signup.username}
+              </label>
 
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="your_username"
+                placeholder={t.signup.usernamePlaceholder}
                 className="w-full rounded-xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
               />
             </div>
 
             <div>
               <label className="mb-2 block text-sm font-medium">
-                Email Address
+                {t.signup.email}
               </label>
 
               <input
@@ -171,13 +166,15 @@ export default function SignupPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="developer@example.com"
+                placeholder={t.signup.emailPlaceholder}
                 className="w-full rounded-xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Password</label>
+              <label className="mb-2 block text-sm font-medium">
+                {t.signup.password}
+              </label>
 
               <input
                 type="password"
@@ -198,9 +195,7 @@ export default function SignupPage() {
               />
 
               <span>
-                I agree to the{" "}
-                <span className="font-semibold">Terms of Service</span> and{" "}
-                <span className="font-semibold">Privacy Policy</span>
+                {t.signup.agreeTerms}
               </span>
             </label>
 
@@ -209,23 +204,21 @@ export default function SignupPage() {
               disabled={loading}
               className="w-full rounded-xl bg-zinc-950 py-3 font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60"
             >
-              {loading ? "Creating Account..." : "Create Account"}
+              {loading ? t.signup.creatingAccount : t.signup.createAccount}
             </button>
           </form>
 
           <div className="my-8 flex items-center gap-4">
             <div className="h-px flex-1 bg-zinc-200" />
-            <span className="text-sm text-zinc-400">
-              Already have an account?
-            </span>
+            <span className="text-sm text-zinc-400">{t.signup.hasAccount}</span>
             <div className="h-px flex-1 bg-zinc-200" />
           </div>
 
           <button
-            onClick={() => router.push("/login")}
+            onClick={() => router.push(`/${lang}/login`)}
             className="w-full rounded-xl border border-zinc-300 py-3 font-medium transition hover:bg-zinc-50"
           >
-            Sign in instead
+            {t.signup.signInInstead}
           </button>
         </div>
       </div>

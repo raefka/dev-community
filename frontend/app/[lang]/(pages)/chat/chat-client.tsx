@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useRef } from "react";
 import { io, Socket } from "socket.io-client";
-import { useToast } from "../../components/toast";
+import { useToast } from "@/app/components/toast";
+import { useLocale } from "@/lib/i18n/locale-provider";
 import {
   apiFetch,
   getAccessToken,
@@ -24,6 +25,7 @@ type Channel = {
 type Message = { id: number; content: string; user: User; createdAt: string };
 
 export default function ChatClient() {
+  const { lang, t } = useLocale();
   const [token, setToken] = useState<string | null>(() => getAccessToken());
   const [channels, setChannels] = useState<Channel[]>([]);
   const [activeChannel, setActiveChannel] = useState<Channel | null>(null);
@@ -59,9 +61,9 @@ export default function ChatClient() {
     if (accessToken) {
       setAccessToken(accessToken);
       setToken(accessToken);
-      window.history.replaceState({}, "", "/chat");
+      window.history.replaceState({}, "", `/${lang}/chat`);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     if (token) return;
@@ -106,7 +108,7 @@ export default function ChatClient() {
     try {
       setChannels(await apiFetch<Channel[]>("/channels"));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to load channels");
+      showToast(err instanceof Error ? err.message : t.chat.failedLoadChannels);
     }
   };
 
@@ -122,7 +124,7 @@ export default function ChatClient() {
       );
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : "Failed to load messages",
+        err instanceof Error ? err.message : t.chat.failedLoadMessages,
       );
     }
 
@@ -142,7 +144,7 @@ export default function ChatClient() {
 
       if (isSignup) {
         setIsSignup(false);
-        showToast("Account created! Please log in.", "success");
+        showToast(t.chat.accountCreated, "success");
         return;
       }
 
@@ -150,9 +152,7 @@ export default function ChatClient() {
       setToken(data.accessToken);
     } catch (err) {
       showToast(
-        err instanceof Error
-          ? err.message
-          : "Authentication failed. Please try again.",
+        err instanceof Error ? err.message : t.chat.authFailed,
       );
     }
   };
@@ -173,7 +173,7 @@ export default function ChatClient() {
       setChannelDesc("");
       fetchChannels();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to create channel");
+      showToast(err instanceof Error ? err.message : t.chat.failedCreateChannel);
     }
   };
 
@@ -186,7 +186,7 @@ export default function ChatClient() {
       });
       fetchChannels();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to join channel");
+      showToast(err instanceof Error ? err.message : t.chat.failedJoinChannel);
     }
   };
 
@@ -204,7 +204,7 @@ export default function ChatClient() {
       }
       fetchChannels();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to leave channel");
+      showToast(err instanceof Error ? err.message : t.chat.failedLeaveChannel);
     }
   };
 
@@ -224,24 +224,24 @@ export default function ChatClient() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-50">
         <div className="w-full max-w-sm rounded-xl bg-white p-8 shadow-lg">
-          <h1 className="mb-6 text-2xl font-bold text-zinc-800">Chat Login</h1>
+          <h1 className="mb-6 text-2xl font-bold text-zinc-800">{t.chat.loginTitle}</h1>
           <input
             className="mb-3 w-full rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            placeholder="Email"
+            placeholder={t.chat.email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
           <input
             className="mb-3 w-full rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
             type="password"
-            placeholder="Password"
+            placeholder={t.chat.password}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
           {isSignup && (
             <input
               className="mb-3 w-full rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-              placeholder="Name (optional)"
+              placeholder={t.chat.nameOptional}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -250,14 +250,14 @@ export default function ChatClient() {
             className="w-full rounded-lg bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700"
             onClick={handleAuth}
           >
-            {isSignup ? "Sign Up" : "Log In"}
+            {isSignup ? t.chat.signUp : t.chat.logIn}
           </button>
           <div className="relative my-4">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-zinc-200" />
             </div>
             <div className="relative flex justify-center text-xs text-zinc-400">
-              <span className="bg-white px-2">or</span>
+              <span className="bg-white px-2">{t.chat.or}</span>
             </div>
           </div>
           <a
@@ -282,15 +282,15 @@ export default function ChatClient() {
                 fill="#EA4335"
               />
             </svg>
-            Sign in with Google
+            {t.chat.signInWithGoogle}
           </a>
           <p className="mt-4 text-center text-xs text-zinc-500">
-            {isSignup ? "Already have an account?" : "Don't have an account?"}{" "}
+            {isSignup ? t.chat.alreadyHaveAccount : t.chat.noAccount}{" "}
             <button
               className="text-blue-600 hover:underline"
               onClick={() => setIsSignup(!isSignup)}
             >
-              {isSignup ? "Log in" : "Sign up"}
+              {isSignup ? t.chat.logInAction : t.chat.signUpAction}
             </button>
           </p>
         </div>
@@ -302,7 +302,7 @@ export default function ChatClient() {
     <div className="flex h-screen bg-zinc-50">
       <div className="flex w-80 flex-col border-r border-zinc-200 bg-white">
         <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
-          <h2 className="text-sm font-semibold text-zinc-700">Channels</h2>
+          <h2 className="text-sm font-semibold text-zinc-700">{t.chat.channels}</h2>
           <span className="text-xs text-zinc-400">{user?.email}</span>
         </div>
 
@@ -310,17 +310,17 @@ export default function ChatClient() {
           {telegramToken ? (
             <div className="text-xs">
               <p className="mb-1 font-medium text-zinc-600">
-                Telegram Link Token:
+                {t.chat.telegramLinkToken}
               </p>
               <code className="block break-all rounded bg-zinc-100 px-2 py-1 text-zinc-800">
                 {telegramToken}
               </code>
               <p className="mt-1 text-zinc-500">
-                Send this token to the bot:{" "}
+                {t.chat.sendTokenToBot}{" "}
                 <span className="font-medium">@DevCommunityBot</span>
               </p>
               <p className="text-zinc-400">
-                Use /link &lt;token&gt; in the bot chat
+                {t.chat.useLinkCommand}
               </p>
               <button
                 className="mt-2 rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700"
@@ -330,7 +330,7 @@ export default function ChatClient() {
                   setTimeout(() => setTelegramCopied(false), 2000);
                 }}
               >
-                {telegramCopied ? "Copied!" : "Copy Token"}
+                {telegramCopied ? t.chat.copied : t.chat.copyToken}
               </button>
             </div>
           ) : (
@@ -344,11 +344,11 @@ export default function ChatClient() {
                   );
                   setTelegramToken(data.token);
                 } catch {
-                  showToast("Failed to generate link token");
+                  showToast(t.chat.failedLinkToken);
                 }
               }}
             >
-              Link Telegram Account
+              {t.chat.linkTelegram}
             </button>
           )}
         </div>
@@ -379,7 +379,7 @@ export default function ChatClient() {
               )}
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-xs text-zinc-400">
-                  {ch.members.length} members
+                  {ch.members.length} {t.chat.members}
                 </span>
                 {isMember(ch) ? (
                   <button
@@ -389,7 +389,7 @@ export default function ChatClient() {
                       leaveChannel(ch.id);
                     }}
                   >
-                    Leave
+                    {t.chat.leave}
                   </button>
                 ) : (
                   <button
@@ -399,7 +399,7 @@ export default function ChatClient() {
                       joinChannel(ch.id);
                     }}
                   >
-                    Join
+                    {t.chat.join}
                   </button>
                 )}
               </div>
@@ -410,13 +410,13 @@ export default function ChatClient() {
         <div className="border-t border-zinc-200 p-3">
           <input
             className="mb-2 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
-            placeholder="Channel name"
+            placeholder={t.chat.channelName}
             value={channelInput}
             onChange={(e) => setChannelInput(e.target.value)}
           />
           <input
             className="mb-2 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
-            placeholder="Description (optional)"
+            placeholder={t.chat.descriptionOptional}
             value={channelDesc}
             onChange={(e) => setChannelDesc(e.target.value)}
           />
@@ -424,7 +424,7 @@ export default function ChatClient() {
             className="w-full rounded-lg bg-blue-600 py-2 text-xs font-medium text-white hover:bg-blue-700"
             onClick={createChannel}
           >
-            + Create Channel
+            {t.chat.createChannel}
           </button>
         </div>
       </div>
@@ -444,7 +444,7 @@ export default function ChatClient() {
                 )}
               </div>
               <span className="text-xs text-zinc-400">
-                {activeChannel.members.length} members
+                {activeChannel.members.length} {t.chat.members}
               </span>
             </div>
 
@@ -456,7 +456,7 @@ export default function ChatClient() {
                       {msg.user.name || msg.user.email}
                     </span>
                     <span className="text-xs text-zinc-400">
-                      {new Date(msg.createdAt).toLocaleTimeString()}
+                      {new Date(msg.createdAt).toLocaleTimeString(lang)}
                     </span>
                   </div>
                   <p className="mt-1 text-sm text-zinc-600">{msg.content}</p>
@@ -469,7 +469,10 @@ export default function ChatClient() {
               <div className="flex gap-2">
                 <input
                   className="flex-1 rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-                  placeholder={`Message #${activeChannel.name}`}
+                  placeholder={t.chat.messagePlaceholder.replace(
+                    "{channel}",
+                    activeChannel.name,
+                  )}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && sendMessage()}
@@ -478,14 +481,14 @@ export default function ChatClient() {
                   className="rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
                   onClick={sendMessage}
                 >
-                  Send
+                  {t.chat.send}
                 </button>
               </div>
             </div>
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center text-sm text-zinc-400">
-            Select a channel to start chatting
+            {t.chat.selectChannel}
           </div>
         )}
       </div>

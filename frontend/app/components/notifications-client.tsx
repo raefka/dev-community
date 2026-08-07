@@ -7,6 +7,7 @@ import {
   getAccessToken,
   refreshAccessToken,
 } from '@/lib/api'
+import { useLocale } from '@/lib/i18n/locale-provider'
 
 const WS = 'http://localhost:3002'
 
@@ -21,6 +22,7 @@ type Notification = {
 }
 
 export default function NotificationsClient() {
+  const { t } = useLocale()
   const [socket, setSocket] = useState<Socket | null>(null)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -132,19 +134,19 @@ export default function NotificationsClient() {
       {open && (
         <div className="absolute right-0 top-full mt-2 w-80 rounded-lg border border-zinc-200 bg-white shadow-lg z-50">
           <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3">
-            <h3 className="text-sm font-semibold text-zinc-800">Notifications</h3>
+            <h3 className="text-sm font-semibold text-zinc-800">{t.notifications.title}</h3>
             {unreadCount > 0 && (
               <button
                 onClick={handleMarkAllRead}
                 className="text-xs text-blue-600 hover:underline"
               >
-                Mark all read
+                {t.notifications.markAllRead}
               </button>
             )}
           </div>
           <div className="max-h-80 overflow-y-auto">
             {notifications.length === 0 ? (
-              <p className="px-4 py-8 text-center text-xs text-zinc-400">No notifications</p>
+              <p className="px-4 py-8 text-center text-xs text-zinc-400">{t.notifications.empty}</p>
             ) : (
               notifications.map((n) => (
                 <div

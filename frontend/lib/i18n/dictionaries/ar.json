@@ -1,0 +1,265 @@
+{
+  "meta": {
+    "title": "Dev Community",
+    "description": "منصة مجتمع المطورين"
+  },
+  "nav": {
+    "home": "الرئيسية",
+    "events": "الفعاليات",
+    "chat": "الدردشة",
+    "login": "تسجيل الدخول",
+    "signup": "إنشاء حساب"
+  },
+  "home": {
+    "badge": "مركز مجتمعك للمطوّرين",
+    "heroTitle1": "حيث يتواصل المطوّرون",
+    "heroTitleGradient": "ويبنون،",
+    "heroTitle2": "وينمون معًا.",
+    "heroSubtitle": "مكان واحد للدردشة في الوقت الفعلي، واكتشاف وحجز الفعاليات التقنية، والبقاء على اطلاع — على الويب أو مباشرةً عبر تيليجرام.",
+    "getStarted": "ابدأ الآن",
+    "exploreEvents": "استكشف الفعاليات",
+    "chips": {
+      "free": "الانضمام مجاني",
+      "chat": "دردشة فورية",
+      "telegram": "بوت تيليجرام",
+      "googleSso": "تسجيل عبر جوجل"
+    },
+    "stats": {
+      "realtime": {
+        "value": "وقت فوري",
+        "label": "دردشة WebSocket وإشعارات"
+      },
+      "channels": {
+        "value": "قنوات",
+        "label": "أنشئ وانضم واخرج من القنوات"
+      },
+      "platforms": {
+        "value": "منصتان",
+        "label": "تطبيق ويب وبوت تيليجرام"
+      },
+      "jwt": {
+        "value": "مصادقة JWT",
+        "label": "رموز وصول وتجديد"
+      }
+    },
+    "features": {
+      "badge": "المزايا",
+      "title": "كل ما يحتاجه مجتمعك للازدهار",
+      "subtitle": "ست قدرات أساسية، وتجربة واحدة سلسة — صُممت للمطوّرين الذين يرغبون في التواصل والمشاركة والإنجاز.",
+      "items": {
+        "chat": {
+          "title": "دردشة في الوقت الفعلي",
+          "description": "أنشئ القنوات وانضم إليها واخرج منها، ثم تبادل الرسائل فورًا عبر WebSocket — دون الحاجة لتحديث الصفحة.",
+          "tag": "WebSocket"
+        },
+        "events": {
+          "title": "الفعاليات واللقاءات",
+          "description": "اكتشف الفعاليات التقنية مع البحث والفلاتر والفرز. أنشئ لقاءاتك وهكثوناتك وندواتك الإلكترونية للمجتمع.",
+          "tag": "تصفّح وأنشئ"
+        },
+        "booking": {
+          "title": "حجز بنقرة واحدة",
+          "description": "احجز مكانك في ثوانٍ مع حماية من الحجز المكرر وحدود لسعة المشاركين، مع تأكيد فوري.",
+          "tag": "مراعاة السعة"
+        },
+        "notifications": {
+          "title": "إشعارات ذكية",
+          "description": "ابقَ على اطلاع مع تنبيهات فورية للحجوزات وتحديثات الفعاليات والرسائل الجديدة — مع شارات غير المقروءة وخيار تعليم الكل كمقروء.",
+          "tag": "وقت فوري"
+        },
+        "telegram": {
+          "title": "تكامل تيليجرام",
+          "description": "اربط حسابك في تيليجرام وتحكم بكل شيء من البوت: /me و/events و/bookings و/notifications من هاتفك.",
+          "tag": "أوامر البوت"
+        },
+        "auth": {
+          "title": "مصادقة آمنة",
+          "description": "سجّل بالبريد الإلكتروني/كلمة المرور أو تابع عبر جوجل. رموز الوصول JWT مع جلسات تجديد متدحرجة تحافظ على حمايتك.",
+          "tag": "تسجيل جوجل"
+        }
+      }
+    },
+    "howItWorks": {
+      "badge": "كيف يعمل",
+      "title": "ابدأ العمل في دقائق",
+      "subtitle": "من التسجيل إلى أول محادثة وحجز لديك — ثلاث خطوات بسيطة.",
+      "steps": [
+        {
+          "title": "انضم إلى المجتمع",
+          "description": "أنشئ حسابك في ثوانٍ باستخدام بريد إلكتروني أو حساب جوجل."
+        },
+        {
+          "title": "استكشف وشارك",
+          "description": "تصفّح الفعاليات واحجز مقعدك وانضم إلى القنوات وابدأ الدردشة في الوقت الفعلي."
+        },
+        {
+          "title": "ابقَ على اتصال",
+          "description": "استلم الإشعارات في كل مكان — على الويب ومباشرةً عبر تيليجرام."
+        }
+      ]
+    },
+    "cta": {
+      "title": "مستعد للانضمام إلى مجتمعك؟",
+      "subtitle": "أنشئ حسابًا مجانيًا، واعثر على فعاليتك القادمة، وابدأ محادثة اليوم.",
+      "signup": "سجّل مجانًا",
+      "login": "تسجيل الدخول"
+    },
+    "footer": {
+      "brand": "Dev Community",
+      "copyright": "© {year} Dev Community"
+    }
+  },
+  "auth": {
+    "brand": "DevHub",
+    "brandTagline": "مجتمع المطوّرين",
+    "heroTitle1": "لنبنِ المستقبل",
+    "heroTitle2": "معًا",
+    "heroSubtitle": "انضم إلى مجتمع مزدهر من المطوّرين، وتعاون في المشاريع، وشارك المعرفة، وابنِ برمجيات رائعة معًا.",
+    "heroSubtitleSignup": "انضم إلى مجتمع مزدهر من المطوّرين، وشارك مشاريعك، وتعاون، وابنِ منتجات رائعة معًا.",
+    "statDevelopers": "مطوّرًا",
+    "statProjects": "مشروعًا",
+    "statCountries": "دولة",
+    "trustedBy": "موثوق به من مطوّرين من"
+  },
+  "login": {
+    "title": "مرحبًا بعودتك",
+    "subtitle": "سجّل الدخول للمتابعة إلى مجتمع المطوّرين",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "emailPlaceholder": "developer@example.com",
+    "signIn": "تسجيل الدخول",
+    "signingIn": "جارٍ تسجيل الدخول...",
+    "orContinueWith": "أو تابع باستخدام",
+    "continueWithGoogle": "المتابعة عبر جوجل",
+    "noAccount": "ليس لديك حساب؟",
+    "createAccount": "إنشاء حساب",
+    "invalidCredentials": "بيانات الاعتماد غير صحيحة. يرجى التحقق من بريدك الإلكتروني وكلمة المرور."
+  },
+  "signup": {
+    "title": "أنشئ حسابك",
+    "subtitle": "ابدأ رحلتك مع مجتمع المطوّرين لدينا",
+    "username": "اسم المستخدم",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "usernamePlaceholder": "your_username",
+    "emailPlaceholder": "developer@example.com",
+    "agreeTerms": "أوافق على شروط الخدمة وسياسة الخصوصية",
+    "termsOfService": "شروط الخدمة",
+    "privacyPolicy": "سياسة الخصوصية",
+    "createAccount": "إنشاء حساب",
+    "creatingAccount": "جارٍ إنشاء الحساب...",
+    "hasAccount": "لديك حساب بالفعل؟",
+    "signInInstead": "سجّل الدخول بدلًا من ذلك",
+    "mustAcceptTerms": "يجب عليك قبول شروط الخدمة وسياسة الخصوصية لإنشاء حساب.",
+    "accountCreated": "تم إنشاء الحساب بنجاح! يمكنك الآن تسجيل الدخول.",
+    "registrationFailed": "فشل التسجيل. يرجى المحاولة مرة أخرى.",
+    "connectionError": "تعذر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى."
+  },
+  "events": {
+    "stats": {
+      "upcoming": "القادمة",
+      "conferences": "مؤتمرات",
+      "hackathons": "هاكاثونات",
+      "workshops": "ورش عمل",
+      "freeEvents": "فعاليات مجانية",
+      "cities": "مدن"
+    },
+    "filters": {
+      "all": "الكل",
+      "conference": "مؤتمر",
+      "hackathon": "هاكاثون",
+      "workshop": "ورشة عمل",
+      "meetup": "لقاء",
+      "webinar": "ندوة إلكترونية",
+      "allFormats": "كل الصيغ",
+      "inPerson": "حضوري",
+      "virtual": "افتراضي",
+      "hybrid": "هجين",
+      "anyPrice": "أي سعر",
+      "free": "مجاني",
+      "paid": "مدفوع"
+    },
+    "sort": {
+      "earliest": "الأقرب أولًا",
+      "latest": "الأحدث أولًا",
+      "priceAsc": "السعر: من الأقل للأعلى",
+      "priceDesc": "السعر: من الأعلى للأقل",
+      "titleAsc": "الاسم أ-ي"
+    },
+    "emptyTitle": "لم يتم العثور على فعاليات",
+    "emptySubtitle": "جرّب تعديل الفلاتر.",
+    "featured": "مميّزة",
+    "bookmark": "حفظ الفعالية",
+    "attending": "مشاركون",
+    "details": "التفاصيل",
+    "registerNow": "سجّل الآن",
+    "viewDetails": "عرض التفاصيل"
+  },
+  "eventDetail": {
+    "pastEvent": "فعالية سابقة",
+    "by": "بواسطة",
+    "registered": "مسجّل",
+    "tabs": {
+      "about": "حول",
+      "schedule": "الجدول",
+      "speakers": "المتحدثون"
+    },
+    "whatYouGet": "ماذا ستحصل عليه",
+    "ticketPrice": "سعر التذكرة",
+    "free": "مجاني",
+    "noCreditCard": "لا حاجة لبطاقة ائتمان",
+    "attending": "مشاركون",
+    "registerNow": "سجّل الآن",
+    "eventDetails": "تفاصيل الفعالية",
+    "days": "أيام",
+    "eventFormat": "صيغة الفعالية",
+    "organizer": "المنظم",
+    "capacity": "السعة"
+  },
+  "chat": {
+    "loginTitle": "دخول الدردشة",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "nameOptional": "الاسم (اختياري)",
+    "signUp": "إنشاء حساب",
+    "logIn": "تسجيل الدخول",
+    "or": "أو",
+    "signInWithGoogle": "تسجيل الدخول عبر جوجل",
+    "alreadyHaveAccount": "لديك حساب بالفعل؟",
+    "noAccount": "ليس لديك حساب؟",
+    "signUpAction": "أنشئ حسابًا",
+    "logInAction": "سجّل الدخول",
+    "channels": "القنوات",
+    "telegramLinkToken": "رمز ربط تيليجرام:",
+    "sendTokenToBot": "أرسل هذا الرمز إلى البوت:",
+    "useLinkCommand": "استخدم /link <الرمز> في محادثة البوت",
+    "copyToken": "نسخ الرمز",
+    "copied": "تم النسخ!",
+    "linkTelegram": "ربط حساب تيليجرام",
+    "members": "أعضاء",
+    "leave": "مغادرة",
+    "join": "انضمام",
+    "channelName": "اسم القناة",
+    "descriptionOptional": "الوصف (اختياري)",
+    "createChannel": "+ إنشاء قناة",
+    "messagePlaceholder": "رسالة #{channel}",
+    "send": "إرسال",
+    "selectChannel": "اختر قناة لبدء الدردشة",
+    "failedLoadChannels": "تعذر تحميل القنوات",
+    "failedLoadMessages": "تعذر تحميل الرسائل",
+    "failedCreateChannel": "تعذر إنشاء القناة",
+    "failedJoinChannel": "تعذر الانضمام إلى القناة",
+    "failedLeaveChannel": "تعذر مغادرة القناة",
+    "accountCreated": "تم إنشاء الحساب! يرجى تسجيل الدخول.",
+    "authFailed": "فشلت المصادقة. يرجى المحاولة مرة أخرى.",
+    "failedLinkToken": "تعذر إنشاء رمز الربط"
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "markAllRead": "تعليم الكل كمقروء",
+    "empty": "لا توجد إشعارات"
+  },
+  "languageSwitcher": {
+    "label": "تغيير اللغة"
+  }
+}

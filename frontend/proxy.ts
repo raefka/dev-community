@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:4000";
 
+const locales = ["en", "fr", "ar"] as const;
+const defaultLocale = "en";
+
 const protectedRoutes = ["/events", "/chat"];
 
 function isTokenExpired(token: string): boolean {
@@ -16,16 +19,31 @@ function isTokenExpired(token: string): boolean {
   }
 }
 
-function redirectToLogin(request: NextRequest) {
-  const response = NextResponse.redirect(new URL("/login", request.url));
+function redirectToLogin(request: NextRequest, locale: string) {
+  const response = NextResponse.redirect(
+    new URL(`/${locale}/login`, request.url),
+  );
   response.cookies.delete("access_token");
   response.cookies.delete("refresh_token");
   return response;
 }
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  const first = pathname.split("/")[1];
+  const pathnameHasLocale = (locales as readonly string[]).includes(first);
+
+  if (!pathnameHasLocale) {
+    request.nextUrl.pathname = `/${defaultLocale}${pathname}`;
+    return NextResponse.redirect(request.nextUrl);
+  }
+
+  const locale = first;
+  const pathWithoutLocale = pathname.slice(locale.length + 1) || "/";
+
   const isProtected = protectedRoutes.some((route) =>
-    request.nextUrl.pathname.startsWith(route),
+    pathWithoutLocale.startsWith(route),
   );
 
   if (!isProtected) {
@@ -40,7 +58,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!refreshToken) {
-    return redirectToLogin(request);
+    return redirectToLogin(request, locale);
   }
 
   try {
@@ -53,7 +71,7 @@ export async function proxy(request: NextRequest) {
     });
 
     if (!res.ok) {
-      return redirectToLogin(request);
+      return redirectToLogin(request, locale);
     }
 
     const data = await res.json();
@@ -75,10 +93,20 @@ export async function proxy(request: NextRequest) {
     });
     return response;
   } catch {
-    return redirectToLogin(request);
+    return redirectToLogin(request, locale);
   }
 }
 
 export const config = {
-  matcher: ["/events/:path*", "/chat/:path*"],
+  matcher: [
+    "/",
+    "/login",
+    "/signup",
+    "/events/:path*",
+    "/event/:path*",
+    "/chat/:path*",
+    "/en/:path*",
+    "/fr/:path*",
+    "/ar/:path*",
+  ],
 };

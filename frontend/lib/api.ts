@@ -2,6 +2,14 @@ export const API_BASE = "http://localhost:4000";
 
 const ACCESS_TOKEN_KEY = "token";
 
+const locales = ["en", "fr", "ar"] as const;
+
+export function getCurrentLocale(): string {
+  if (typeof window === "undefined") return "en";
+  const first = window.location.pathname.split("/")[1];
+  return (locales as readonly string[]).includes(first) ? first : "en";
+}
+
 export type TokenPayload = {
   sub: number;
   email: string;
@@ -111,7 +119,7 @@ export async function apiFetch<T = unknown>(
         typeof window !== "undefined" &&
         !window.location.pathname.startsWith("/login")
       ) {
-        window.location.href = "/login";
+        window.location.href = `/${getCurrentLocale()}/login`;
       }
     }
     const body = await res.json().catch(() => null);
