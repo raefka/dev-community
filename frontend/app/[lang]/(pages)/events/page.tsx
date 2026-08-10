@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import { useLocale } from '@/lib/i18n/locale-provider'
 import { apiFetch } from '@/lib/api'
+import Link from 'next/link'
 
 type EventCategory = 'conference' | 'hackathon' | 'workshop' | 'meetup' | 'webinar'
 type EventFormat = 'in-person' | 'virtual' | 'hybrid'
@@ -526,16 +527,20 @@ function EventCard({
               </span>
               <div className="flex items-center gap-2">
                 {isFeatured && (
+                  <Link href={`/event/${event.id}`} passHref>
                   <button className="flex items-center gap-1 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50">
                     {t.events.details}
                   </button>
+                  </Link>
                 )}
+                <Link href={`/event/${event.id}`} passHref>
                 <button className="flex items-center gap-1 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-indigo-700">
                   {isFeatured ? t.events.registerNow : t.events.viewDetails}
                   <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
                 </button>
+                </Link>
               </div>
             </div>
           </div>
