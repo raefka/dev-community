@@ -1,10 +1,8 @@
 import {
   Controller,
   Get,
-  Post,
   Delete,
   Param,
-  Body,
   ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';

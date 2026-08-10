@@ -16,6 +16,22 @@ export class CreateEventDto {
   @IsString()
   description?: string;
 
+  @IsOptional()
+  @IsString()
+  organization?: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  gains!: string[];
+
+  @IsArray()
+  @IsString({ each: true })
+  tags!: string[];
+
+  @IsArray()
+  @IsString({ each: true })
+  speakers!: string[];
+
   @IsDateString()
   startTime!: Date;
 
@@ -29,9 +45,6 @@ export class CreateEventDto {
   @IsUrl()
   url?: string;
 
-  @IsArray()
-  @IsString({ each: true })
-  infosource!: string[];
 
   @IsInt()
   price!: number;

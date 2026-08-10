@@ -193,7 +193,9 @@
     "attending": "participants",
     "details": "Détails",
     "registerNow": "S'inscrire maintenant",
-    "viewDetails": "Voir les détails"
+    "viewDetails": "Voir les détails",
+    "loading": "Chargement des événements...",
+    "failedLoad": "Échec du chargement des événements"
   },
   "eventDetail": {
     "pastEvent": "Événement passé",
@@ -214,7 +216,12 @@
     "days": "jours",
     "eventFormat": "Format de l'événement",
     "organizer": "Organisateur",
-    "capacity": "capacité"
+    "capacity": "capacité",
+    "loading": "Chargement de l'événement...",
+    "failedLoad": "Échec du chargement de l'événement",
+    "notFound": "Événement introuvable",
+    "scheduleStart": "Début de l'événement",
+    "scheduleEnd": "Fin de l'événement"
   },
   "chat": {
     "loginTitle": "Connexion au chat",

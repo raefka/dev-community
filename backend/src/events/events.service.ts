@@ -23,11 +23,14 @@
         data: {
           title: createEventDto.title,
           description: createEventDto.description,
+          organization: createEventDto.organization,
+          gains: createEventDto.gains,
+          tags: createEventDto.tags,
+          speakers: createEventDto.speakers,
           startTime: createEventDto.startTime,
           endTime: createEventDto.endTime,
           location: createEventDto.location,
           url: createEventDto.url,
-          infosource: createEventDto.infosource,
           price: createEventDto.price,
           isOnline: createEventDto.isOnline,
           nbrOfParticipants: createEventDto.nbrOfParticipants,
@@ -123,6 +126,7 @@
         },
         include: {
           user: true,
+          _count: { select: { Bookings: true } },
         },
       });
 

@@ -193,7 +193,9 @@
     "attending": "attending",
     "details": "Details",
     "registerNow": "Register Now",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "loading": "Loading events...",
+    "failedLoad": "Failed to load events"
   },
   "eventDetail": {
     "pastEvent": "Past event",
@@ -214,7 +216,12 @@
     "days": "days",
     "eventFormat": "Event format",
     "organizer": "Organizer",
-    "capacity": "capacity"
+    "capacity": "capacity",
+    "loading": "Loading event...",
+    "failedLoad": "Failed to load event",
+    "notFound": "Event not found",
+    "scheduleStart": "Event starts",
+    "scheduleEnd": "Event ends"
   },
   "chat": {
     "loginTitle": "Chat Login",

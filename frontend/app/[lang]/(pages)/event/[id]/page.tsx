@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useLocale } from '@/lib/i18n/locale-provider'
+import { apiFetch } from '@/lib/api'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -33,7 +34,7 @@ type ScheduleItem = {
 type Speaker = {
   id: number
   name: string
-  role: string
+  role?: string
 }
 
 type EventDetail = {
@@ -46,62 +47,73 @@ type EventDetail = {
   registered: number
   capacity: number
   tags: string[]
-  description: string[]
+  description: string
   whatYouGet: string[]
   schedule: ScheduleItem[]
   speakers: Speaker[]
   price: number
   startDate: string
   endDate: string
-  region: string
-  venue: string
+  location: string
+  url: string | null
 }
 
 // ---------------------------------------------------------------------------
-// Static mock data — swap this out for a real fetch() to your API later.
+// Backend shape — matches the Prisma `Events` model (GET /events/:id response)
 // ---------------------------------------------------------------------------
 
-const EVENT_DETAILS: Record<number, EventDetail> = {
-  1: {
-    id: 1,
-    title: 'Global Hackathon: Build with AI',
-    category: 'hackathon',
-    format: 'hybrid',
-    isPast: true,
-    organizer: { name: 'HackerEarth' },
-    registered: 1240,
-    capacity: 2000,
-    tags: ['AI', 'LLM', 'Open Source', '48h', 'APIs', 'Prizes'],
-    description: [
-      'This is the largest AI-focused hackathon of 2025, running simultaneously across 12 cities and online. In 48 hours, your team will design, build, and pitch a project that uses AI APIs — no category restrictions. Past winners have shipped tools that went on to raise seed rounds.',
-      'Mentors from Anthropic, OpenAI, Google DeepMind, and Hugging Face will be available throughout the event. All submissions are judged on impact, technical ambition, and demo quality.',
-    ],
-    whatYouGet: [
-      '$50,000 total prize pool across 5 categories',
-      'Mentors from Anthropic, OpenAI, and Google DeepMind',
-      'Free API credits from 6 AI providers',
-      '12 in-person hubs across North America, Europe, and Asia',
-      'Demo day streamed live to 50k+ viewers',
-    ],
-    schedule: [
-      { id: 1, time: 'Fri 4:00 PM', title: 'Opening ceremony & team formation' },
-      { id: 2, time: 'Fri 6:00 PM', title: 'Hacking begins' },
-      { id: 3, time: 'Sat 10:00 AM', title: 'Mentor office hours', speaker: 'Anthropic & OpenAI mentors' },
-      { id: 4, time: 'Sat 2:00 PM', title: 'Workshop: Fine-tuning on a budget', speaker: 'Hugging Face team' },
-      { id: 5, time: 'Sun 10:00 AM', title: 'Hacking ends, submissions close' },
-      { id: 6, time: 'Sun 1:00 PM', title: 'Demo day livestream begins' },
-      { id: 7, time: 'Sun 4:00 PM', title: 'Judging & closing ceremony' },
-    ],
-    speakers: [
-      { id: 1, name: 'Priya Raman', role: 'Head of Developer Relations, Anthropic' },
-      { id: 2, name: 'Diego Fuentes', role: 'Applied ML Lead, Hugging Face' },
-    ],
-    price: 0,
-    startDate: '2026-08-23',
-    endDate: '2026-08-25',
-    region: 'Global',
-    venue: 'Multiple Hubs Worldwide',
-  },
+type BackendEvent = {
+  id: number
+  title: string
+  description: string | null
+  organization: string | null
+  gains: string[]
+  tags: string[]
+  speakers: string[]
+  startTime: string
+  endTime: string
+  location: string
+  url: string | null
+  price: number
+  isOnline: boolean
+  nbrOfParticipants: number
+  userId: number
+  createdAt: string
+  updatedAt: string
+  user: { id: number; email: string; name: string | null }
+  _count: { Bookings: number }
+}
+
+function deriveCategory(tags: string[]): EventCategory {
+  const text = tags.join(' ').toLowerCase()
+  const categories: EventCategory[] = ['hackathon', 'conference', 'workshop', 'meetup', 'webinar']
+  for (const cat of categories) {
+    if (text.includes(cat)) return cat
+  }
+  return 'conference'
+}
+
+function mapBackendEvent(ev: BackendEvent): EventDetail {
+  return {
+    id: ev.id,
+    title: ev.title,
+    category: deriveCategory(ev.tags),
+    format: ev.isOnline ? 'virtual' : 'in-person',
+    isPast: new Date(ev.endTime).getTime() < Date.now(),
+    organizer: { name: ev.organization ?? '—' },
+    registered: ev._count?.Bookings ?? 0,
+    capacity: ev.nbrOfParticipants,
+    tags: ev.tags,
+    description: ev.description ?? '',
+    whatYouGet: ev.gains,
+    schedule: [],
+    speakers: ev.speakers.map((name, i) => ({ id: i + 1, name })),
+    price: ev.price,
+    startDate: ev.startTime,
+    endDate: ev.endTime,
+    location: ev.location,
+    url: ev.url,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -135,6 +147,16 @@ function formatDateRange(start: string, end: string, locale: string) {
   return { range: `${startStr} \u2013 ${endStr}`, days }
 }
 
+function formatTime(iso: string, locale: string) {
+  return new Date(iso).toLocaleString(locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
 type Tab = 'about' | 'schedule' | 'speakers'
 
 // ---------------------------------------------------------------------------
@@ -144,15 +166,56 @@ type Tab = 'about' | 'schedule' | 'speakers'
 export default function EventDetailPage() {
   const params = useParams<{ id: string }>()
   const { lang, t } = useLocale()
-  const eventId = Number(params?.id ?? 1)
-  const event = EVENT_DETAILS[eventId] ?? EVENT_DETAILS[1]
+  const eventId = Number(params?.id)
+  const invalidId = !eventId || Number.isNaN(eventId)
 
+  const [event, setEvent] = useState<EventDetail | null>(null)
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>(invalidId ? 'error' : 'loading')
   const [tab, setTab] = useState<Tab>('about')
+
+  useEffect(() => {
+    if (invalidId) return
+    let cancelled = false
+    apiFetch<BackendEvent>(`/events/${eventId}`)
+      .then((ev) => {
+        if (cancelled) return
+        setEvent(mapBackendEvent(ev))
+        setStatus('ready')
+      })
+      .catch(() => {
+        if (cancelled) return
+        setStatus('error')
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventId])
+
+  if (status === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-zinc-50">
+        <p className="text-sm text-zinc-500">{t.eventDetail.loading}</p>
+      </div>
+    )
+  }
+
+  if (status === 'error' || !event) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-zinc-50">
+        <p className="text-sm font-medium text-zinc-700">{t.eventDetail.notFound}</p>
+      </div>
+    )
+  }
 
   const cat = CATEGORY_META[event.category]
   const fmt = FORMAT_META[event.format]
   const { range, days } = formatDateRange(event.startDate, event.endDate, lang)
   const pct = Math.min(100, Math.round((event.registered / event.capacity) * 100))
+  const schedule: ScheduleItem[] = [
+    { id: 1, time: formatTime(event.startDate, lang), title: t.eventDetail.scheduleStart },
+    { id: 2, time: formatTime(event.endDate, lang), title: t.eventDetail.scheduleEnd },
+  ]
 
   const catLabel = t.events.filters[event.category]
   const fmtLabel = t.events.filters[formatLabelKey(event.format)]
@@ -230,7 +293,7 @@ export default function EventDetailPage() {
               <TabButton active={tab === 'about'} onClick={() => setTab('about')}>
                 {t.eventDetail.tabs.about}
               </TabButton>
-              <TabButton active={tab === 'schedule'} onClick={() => setTab('schedule')} count={event.schedule.length}>
+              <TabButton active={tab === 'schedule'} onClick={() => setTab('schedule')} count={schedule.length}>
                 {t.eventDetail.tabs.schedule}
               </TabButton>
               <TabButton active={tab === 'speakers'} onClick={() => setTab('speakers')} count={event.speakers.length}>
@@ -241,9 +304,7 @@ export default function EventDetailPage() {
             {tab === 'about' && (
               <div>
                 <div className="space-y-4 text-[15px] leading-7 text-zinc-600">
-                  {event.description.map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
+                  <p>{event.description}</p>
                 </div>
 
                 <h2 className="mb-4 mt-8 text-lg font-bold text-zinc-900">{t.eventDetail.whatYouGet}</h2>
@@ -271,7 +332,7 @@ export default function EventDetailPage() {
 
             {tab === 'schedule' && (
               <ol className="space-y-4">
-                {event.schedule.map((item) => (
+                {schedule.map((item) => (
                   <li key={item.id} className="flex gap-4 rounded-xl border border-zinc-200 bg-white p-4">
                     <span className="w-24 shrink-0 text-xs font-semibold uppercase tracking-wide text-indigo-600">
                       {item.time}
@@ -294,7 +355,7 @@ export default function EventDetailPage() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-zinc-900">{speaker.name}</p>
-                      <p className="text-xs text-zinc-500">{speaker.role}</p>
+                      {speaker.role && <p className="text-xs text-zinc-500">{speaker.role}</p>}
                     </div>
                   </div>
                 ))}
@@ -351,8 +412,8 @@ export default function EventDetailPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
                     }
-                    label={event.region}
-                    sublabel={event.venue}
+                    label={event.location}
+                    sublabel={event.url ?? ''}
                   />
                   <DetailRow
                     icon={
@@ -427,7 +488,7 @@ function DetailRow({ icon, label, sublabel }: { icon: React.ReactNode; label: st
       <span className="mt-0.5 text-indigo-500">{icon}</span>
       <div>
         <p className="text-sm font-medium text-zinc-800">{label}</p>
-        <p className="text-xs text-zinc-500">{sublabel}</p>
+        {sublabel && <p className="text-xs text-zinc-500">{sublabel}</p>}
       </div>
     </li>
   )

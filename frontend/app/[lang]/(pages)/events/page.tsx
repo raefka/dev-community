@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import { useLocale } from '@/lib/i18n/locale-provider'
+import { apiFetch } from '@/lib/api'
 
 type EventCategory = 'conference' | 'hackathon' | 'workshop' | 'meetup' | 'webinar'
 type EventFormat = 'in-person' | 'virtual' | 'hybrid'
@@ -37,140 +38,58 @@ type Event = {
 }
 
 // ---------------------------------------------------------------------------
-// Static mock data — swap this out for a real fetch() to your API later.
+// Backend shape — matches the Prisma `Events` model (GET /events response)
 // ---------------------------------------------------------------------------
 
-const EVENTS: Event[] = [
-  {
-    id: 1,
-    title: 'Global Hackathon: Build with AI',
-    description:
-      '48-hour build sprint with $50k in prizes. Build anything using AI APIs — open categories, no restrictions. Teams of 1–4.',
-    category: 'hackathon',
-    format: 'hybrid',
-    startDate: '2026-08-23',
-    endDate: '2026-08-25',
-    location: 'Multiple Hubs Worldwide',
-    price: 0,
-    attendees: 1240,
-    capacity: 1500,
-    tags: ['AI', 'LLM', 'Open Source', '48h', 'APIs', 'Prizes'],
-    featured: true,
-    organizer: { name: 'Build Collective' },
-  },
-  {
-    id: 2,
-    title: 'DevCon 2026: The Future of Full-Stack',
-    description:
-      'Two days of talks and workshops on the frameworks, tooling, and architecture shaping full-stack development.',
-    category: 'conference',
-    format: 'in-person',
-    startDate: '2026-09-10',
-    endDate: '2026-09-11',
-    location: 'San Francisco, CA',
-    price: 299,
-    attendees: 860,
-    capacity: 1000,
-    tags: ['Full-Stack', 'Architecture', 'Tooling'],
-    organizer: { name: 'DevCon' },
-  },
-  {
-    id: 3,
-    title: 'Frontend Craft Meetup — August Edition',
-    description:
-      'Monthly gathering for frontend engineers — lightning talks on modern CSS, design token pipelines, and accessible components.',
-    category: 'meetup',
-    format: 'in-person',
-    startDate: '2026-08-15',
-    endDate: '2026-08-15',
-    location: 'New York, NY',
-    price: 0,
-    attendees: 87,
-    capacity: 120,
-    tags: ['CSS', 'Design Systems', 'Accessibility'],
-    organizer: { name: 'Stack Overflow NYC' },
-  },
-  {
-    id: 4,
-    title: 'TypeScript Deep Dive — Advanced Patterns',
-    description:
-      'Dive into conditional types, mapped types, template literal types, and real-world patterns for large TypeScript codebases.',
-    category: 'webinar',
-    format: 'virtual',
-    startDate: '2026-08-20',
-    endDate: '2026-08-20',
-    location: 'Online',
-    price: 0,
-    attendees: 520,
-    capacity: 5000,
-    tags: ['TypeScript', 'Generics', 'Type Safety'],
-    organizer: { name: 'TS Weekly' },
-  },
-  {
-    id: 5,
-    title: 'Platform Engineering Summit',
-    description:
-      'Two-day virtual summit on platform engineering, internal developer portals, and taming Kubernetes at scale.',
-    category: 'conference',
-    format: 'virtual',
-    startDate: '2026-09-03',
-    endDate: '2026-09-04',
-    location: 'Online',
-    price: 199,
-    attendees: 2100,
-    capacity: 10000,
-    tags: ['DevOps', 'Kubernetes', 'IDP'],
-    organizer: { name: 'Platform Weekly' },
-  },
-  {
-    id: 6,
-    title: 'AI Builders Workshop: RAG From Scratch',
-    description:
-      'Hands-on, laptop-required workshop building a retrieval-augmented generation pipeline from first principles.',
-    category: 'workshop',
-    format: 'in-person',
-    startDate: '2026-08-29',
-    endDate: '2026-08-29',
-    location: 'Berlin, Germany',
-    price: 149,
-    attendees: 44,
-    capacity: 60,
-    tags: ['RAG', 'Embeddings', 'AI'],
-    organizer: { name: 'AI Builders' },
-  },
-  {
-    id: 7,
-    title: 'DB Hackers Night: Postgres Internals',
-    description:
-      'A community hack night digging into the Postgres storage engine, indexing strategies, and query planning.',
-    category: 'hackathon',
-    format: 'in-person',
-    startDate: '2026-09-05',
-    endDate: '2026-09-05',
-    location: 'Austin, TX',
-    price: 0,
-    attendees: 96,
-    capacity: 150,
-    tags: ['Postgres', 'Databases', 'Internals'],
-    organizer: { name: 'DB Hackers' },
-  },
-  {
-    id: 8,
-    title: 'React Server Components Workshop',
-    description:
-      'A practical, code-along workshop covering server components, streaming, and the App Router mental model.',
-    category: 'workshop',
-    format: 'virtual',
-    startDate: '2026-08-27',
-    endDate: '2026-08-27',
-    location: 'Online',
-    price: 0,
-    attendees: 310,
-    capacity: 800,
-    tags: ['React', 'Next.js', 'RSC'],
-    organizer: { name: 'React Weekly' },
-  },
-]
+type BackendEvent = {
+  id: number
+  title: string
+  description: string | null
+  organization: string | null
+  gains: string[]
+  tags: string[]
+  speakers: string[]
+  startTime: string
+  endTime: string
+  location: string
+  url: string | null
+  price: number
+  isOnline: boolean
+  nbrOfParticipants: number
+  userId: number
+  createdAt: string
+  updatedAt: string
+  user: { id: number; email: string; name: string | null }
+  _count: { Bookings: number }
+}
+
+function deriveCategory(tags: string[]): EventCategory {
+  const text = tags.join(' ').toLowerCase()
+  const categories: EventCategory[] = ['hackathon', 'conference', 'workshop', 'meetup', 'webinar']
+  for (const cat of categories) {
+    if (text.includes(cat)) return cat
+  }
+  return 'conference'
+}
+
+function mapBackendEvent(ev: BackendEvent): Event {
+  return {
+    id: ev.id,
+    title: ev.title,
+    description: ev.description ?? '',
+    category: deriveCategory(ev.tags),
+    format: ev.isOnline ? 'virtual' : 'in-person',
+    startDate: ev.startTime,
+    endDate: ev.endTime,
+    location: ev.location,
+    price: ev.price,
+    attendees: ev._count?.Bookings ?? 0,
+    capacity: ev.nbrOfParticipants,
+    tags: ev.tags,
+    featured: false,
+    organizer: { name: ev.organization ?? '—' },
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Presentation helpers
@@ -266,6 +185,28 @@ export default function EventsPage() {
   const [format, setFormat] = useState<FormatFilter>('all')
   const [price, setPrice] = useState<PriceFilter>('all')
   const [sort, setSort] = useState<SortOption>('earliest')
+  const [events, setEvents] = useState<Event[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    apiFetch<{ data: BackendEvent[] }>('/events?limit=100')
+      .then((res) => {
+        if (cancelled) return
+        setEvents(res.data.map(mapBackendEvent))
+        setLoading(false)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setError(err instanceof Error ? err.message : t.events.failedLoad)
+        setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
     { value: 'all', label: t.events.filters.all },
@@ -290,25 +231,25 @@ export default function EventsPage() {
   ]
 
   const stats = useMemo(() => {
-    const conferences = EVENTS.filter((e) => e.category === 'conference').length
-    const hackathons = EVENTS.filter((e) => e.category === 'hackathon').length
-    const workshops = EVENTS.filter((e) => e.category === 'workshop').length
-    const freeEvents = EVENTS.filter((e) => e.price === 0).length
+    const conferences = events.filter((e) => e.category === 'conference').length
+    const hackathons = events.filter((e) => e.category === 'hackathon').length
+    const workshops = events.filter((e) => e.category === 'workshop').length
+    const freeEvents = events.filter((e) => e.price === 0).length
     const cities = new Set(
-      EVENTS.filter((e) => e.location.toLowerCase() !== 'online').map((e) => e.location),
+      events.filter((e) => e.location.toLowerCase() !== 'online').map((e) => e.location),
     ).size
     return {
-      upcoming: EVENTS.length,
+      upcoming: events.length,
       conferences,
       hackathons,
       workshops,
       freeEvents,
       cities,
     }
-  }, [])
+  }, [events])
 
   const filtered = useMemo(() => {
-    let list = EVENTS.filter((e) => {
+    let list = events.filter((e) => {
       if (category !== 'all' && e.category !== category) return false
       if (format !== 'all' && e.format !== format) return false
       if (price === 'free' && e.price !== 0) return false
@@ -334,7 +275,26 @@ export default function EventsPage() {
     })
 
     return list
-  }, [category, format, price, sort, lang])
+  }, [category, format, price, sort, lang, events])
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-zinc-50">
+        <p className="text-sm text-zinc-500">{t.events.loading}</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-zinc-50">
+        <div className="text-center">
+          <p className="text-sm font-medium text-zinc-700">{t.events.failedLoad}</p>
+          <p className="mt-1 text-xs text-zinc-400">{error}</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-zinc-50">

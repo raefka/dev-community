@@ -193,7 +193,9 @@
     "attending": "مشاركون",
     "details": "التفاصيل",
     "registerNow": "سجّل الآن",
-    "viewDetails": "عرض التفاصيل"
+    "viewDetails": "عرض التفاصيل",
+    "loading": "جارٍ تحميل الفعاليات...",
+    "failedLoad": "فشل تحميل الفعاليات"
   },
   "eventDetail": {
     "pastEvent": "فعالية سابقة",
@@ -214,7 +216,12 @@
     "days": "أيام",
     "eventFormat": "صيغة الفعالية",
     "organizer": "المنظم",
-    "capacity": "السعة"
+    "capacity": "السعة",
+    "loading": "جارٍ تحميل الفعالية...",
+    "failedLoad": "فشل تحميل الفعالية",
+    "notFound": "لم يتم العثور على الفعالية",
+    "scheduleStart": "بداية الفعالية",
+    "scheduleEnd": "نهاية الفعالية"
   },
   "chat": {
     "loginTitle": "دخول الدردشة",

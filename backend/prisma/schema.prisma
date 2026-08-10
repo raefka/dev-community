@@ -57,11 +57,14 @@ model Events{
   id          Int      @id @default(autoincrement())
   title       String
   description String?
+  organization  String?
+  gains         String[]
+  tags         String[]
+  speakers      String[]
   startTime     DateTime
   endTime       DateTime
   location      String
   url           String?
-  infosource    String[]
   price         Int
   isOnline      Boolean
   nbrOfParticipants Int
