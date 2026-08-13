@@ -259,7 +259,17 @@
     "failedLeaveChannel": "Failed to leave channel",
     "accountCreated": "Account created! Please log in.",
     "authFailed": "Authentication failed. Please try again.",
-    "failedLinkToken": "Failed to generate link token"
+    "failedLinkToken": "Failed to generate link token",
+    "yourChannels": "Your Channels",
+    "discoverChannels": "Discover",
+    "searchChannels": "Search channels...",
+    "loadingChannels": "Loading channels...",
+    "selectChannelHint": "Pick a channel from the sidebar to start chatting",
+    "noMessages": "No messages yet — start the conversation!",
+    "messagesShort": "msgs",
+    "signInRequired": "Sign in to access the developer chat",
+    "signInCta": "Go to login",
+    "noChannelsYet": "You haven't joined any channel yet. Discover one below to get started."
   },
   "notifications": {
     "title": "Notifications",

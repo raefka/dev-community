@@ -62,14 +62,12 @@ const Navbar = async ({ lang }: { lang: string }) => {
 
         <div className="md:hidden">
           <Sheet>
-            <SheetTrigger >
-              <button
-                type="button"
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 active:scale-95 relative right-15"
-                aria-label="Open menu"
-              >
-                <Menu className="h-6 w-6" />
-              </button>
+            <SheetTrigger
+              type="button"
+              className="relative right-15 flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 active:scale-95"
+              aria-label="Open menu"
+            >
+              <Menu className="h-6 w-6" />
             </SheetTrigger>
 
             <SheetContent side="right" className="w-[280px] sm:w-[350px]">

@@ -259,7 +259,17 @@
     "failedLeaveChannel": "تعذر مغادرة القناة",
     "accountCreated": "تم إنشاء الحساب! يرجى تسجيل الدخول.",
     "authFailed": "فشلت المصادقة. يرجى المحاولة مرة أخرى.",
-    "failedLinkToken": "تعذر إنشاء رمز الربط"
+    "failedLinkToken": "تعذر إنشاء رمز الربط",
+    "yourChannels": "قنواتك",
+    "discoverChannels": "استكشاف",
+    "searchChannels": "ابحث عن قنوات...",
+    "loadingChannels": "جارٍ تحميل القنوات...",
+    "selectChannelHint": "اختر قناة من الشريط الجانبي لبدء الدردشة",
+    "noMessages": "لا توجد رسائل بعد — ابدأ المحادثة!",
+    "messagesShort": "رسائل",
+    "signInRequired": "سجّل الدخول للوصول إلى دردشة المطورين",
+    "signInCta": "الانتقال إلى تسجيل الدخول",
+    "noChannelsYet": "لم تنضم إلى أي قناة بعد. اكتشف قناة أدناه للبدء."
   },
   "notifications": {
     "title": "الإشعارات",

@@ -1,7 +1,25 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { io, Socket } from "socket.io-client";
+import {
+  Hash,
+  Users,
+  Send,
+  Search,
+  UserRound,
+  Compass,
+  Sparkles,
+  MessageSquare,
+  Copy,
+  Check,
+  Loader2,
+  Menu,
+  Plus,
+  LogOut,
+} from "lucide-react";
+
 import { useToast } from "@/app/components/toast";
 import { useLocale } from "@/lib/i18n/locale-provider";
 import {
@@ -12,9 +30,14 @@ import {
   decodeToken,
 } from "@/lib/api";
 
-const WS = "http://localhost:5002";
+const WS = "http://localhost:3002";
 
-type User = { id: number; email: string; name: string | null };
+type User = {
+  id: number;
+  email: string;
+  name: string | null;
+};
+
 type Channel = {
   id: number;
   name: string;
@@ -22,77 +45,233 @@ type Channel = {
   members: { user: User }[];
   _count: { messages: number };
 };
-type Message = { id: number; content: string; user: User; createdAt: string };
+
+type Message = {
+  id: number;
+  content: string;
+  user: User;
+  createdAt: string;
+};
+
+function initialsOf(u: User): string {
+  if (u.name) {
+    return u.name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join("");
+  }
+
+  return u.email.slice(0, 2).toUpperCase();
+}
+
+function initialsColor(u: User): string {
+  const palette = [
+    "from-indigo-500 to-violet-500",
+    "from-emerald-500 to-teal-500",
+    "from-rose-500 to-pink-500",
+    "from-amber-500 to-orange-500",
+    "from-sky-500 to-cyan-500",
+    "from-fuchsia-500 to-purple-500",
+  ];
+
+  const idx = Math.abs(u.id) % palette.length;
+
+  return palette[idx];
+}
 
 export default function ChatClient() {
-  const { lang, t } = useLocale();
-  const [token, setToken] = useState<string | null>(() => getAccessToken());
+  const { lang, dir, t } = useLocale();
+
+  /*
+   * IMPORTANT:
+   *
+   * Do NOT initialize the token with getAccessToken().
+   *
+   * getAccessToken() can depend on browser storage, which means:
+   *
+   * Server -> token = null
+   * Client -> token = actual token
+   *
+   * That causes a hydration mismatch.
+   *
+   * We therefore start with null and retrieve the token
+   * inside useEffect().
+   */
+  const [token, setToken] = useState<string | null>(null);
+
+  /*
+   * This prevents us from displaying the "not authenticated"
+   * UI before we have finished checking the browser's auth state.
+   */
+  const [authLoading, setAuthLoading] = useState(true);
+
   const [channels, setChannels] = useState<Channel[]>([]);
+  const [loadingChannels, setLoadingChannels] = useState(false);
   const [activeChannel, setActiveChannel] = useState<Channel | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [socket, setSocket] = useState<Socket | null>(null);
+
+  const socketRef = useRef<Socket | null>(null);
+
   const [input, setInput] = useState("");
   const [channelInput, setChannelInput] = useState("");
   const [channelDesc, setChannelDesc] = useState("");
+  const [search, setSearch] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [isSignup, setIsSignup] = useState(false);
+
   const [telegramToken, setTelegramToken] = useState<string | null>(null);
   const [telegramCopied, setTelegramCopied] = useState(false);
+
   const { showToast } = useToast();
 
+  /*
+   * Decode the token only after we have one.
+   */
   const user = token
     ? (() => {
         const payload = decodeToken(token);
-        return payload ? { id: payload.sub, email: payload.email } : null;
+
+        return payload
+          ? {
+              id: payload.sub,
+              email: payload.email,
+            }
+          : null;
       })()
     : null;
 
+  /*
+   * ============================================================
+   * AUTH INITIALIZATION
+   * ============================================================
+   *
+   * This runs ONLY in the browser.
+   *
+   * Order:
+   *
+   * 1. Check accessToken from URL.
+   * 2. Check accessToken from localStorage/session storage.
+   * 3. Try refresh token.
+   * 4. Finish authentication loading.
+   */
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    let mounted = true;
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const accessToken = params.get("accessToken");
+    const initializeAuth = async () => {
+      try {
+        /*
+         * ------------------------------------------------------
+         * 1. Check token from URL
+         * ------------------------------------------------------
+         *
+         * Example:
+         * /en/chat?accessToken=xxxxx
+         */
+        const params = new URLSearchParams(window.location.search);
+        const urlToken = params.get("accessToken");
 
-    if (accessToken) {
-      setAccessToken(accessToken);
-      setToken(accessToken);
-      window.history.replaceState({}, "", `/${lang}/chat`);
-    }
+        if (urlToken) {
+          setAccessToken(urlToken);
+
+          if (mounted) {
+            setToken(urlToken);
+          }
+
+          /*
+           * Remove the token from the URL after storing it.
+           */
+          window.history.replaceState(
+            {},
+            "",
+            `/${lang}/chat`
+          );
+
+          return;
+        }
+
+        /*
+         * ------------------------------------------------------
+         * 2. Check existing access token
+         * ------------------------------------------------------
+         */
+        const storedToken = getAccessToken();
+
+        if (storedToken) {
+          if (mounted) {
+            setToken(storedToken);
+          }
+
+          return;
+        }
+
+        /*
+         * ------------------------------------------------------
+         * 3. Try to refresh the access token
+         * ------------------------------------------------------
+         */
+        const newToken = await refreshAccessToken();
+
+        if (newToken && mounted) {
+          setToken(newToken);
+        }
+      } catch (error) {
+        console.error("Authentication initialization failed:", error);
+      } finally {
+        if (mounted) {
+          setAuthLoading(false);
+        }
+      }
+    };
+
+    void initializeAuth();
+
+    return () => {
+      mounted = false;
+    };
   }, [lang]);
 
+  /*
+   * ============================================================
+   * AUTO SCROLL
+   * ============================================================
+   */
   useEffect(() => {
-    if (token) return;
-    refreshAccessToken().then((newToken) => {
-      if (newToken) setToken(newToken);
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
     });
-  }, [token]);
+  }, [messages]);
 
+  /*
+   * ============================================================
+   * SOCKET.IO
+   * ============================================================
+   */
   useEffect(() => {
     if (!token || !user) return;
 
-    const s = io(WS, { auth: { token } });
-    setSocket(s);
-
-    s.on(
-      "connected",
-      (data: { userId: number; userName: string; channels: number[] }) => {
-        console.log("Connected as", data.userName);
+    const s = io(WS, {
+      auth: {
+        token,
       },
-    );
+    });
+
+    socketRef.current = s;
 
     s.on("new-message", (msg: Message) => {
       setMessages((prev) => [...prev, msg]);
     });
 
     s.on("error", (err: string) => {
-      if (typeof err === "string" && /token|authenticated|auth/i.test(err)) {
+      if (
+        typeof err === "string" &&
+        /token|authenticated|auth/i.test(err)
+      ) {
         refreshAccessToken().then((newToken) => {
-          if (newToken) setToken(newToken);
+          if (newToken) {
+            setToken(newToken);
+          }
         });
       } else {
         showToast(err);
@@ -101,397 +280,837 @@ export default function ChatClient() {
 
     return () => {
       s.disconnect();
+      socketRef.current = null;
     };
-  }, [token, user]);
 
-  const fetchChannels = async () => {
-    try {
-      setChannels(await apiFetch<Channel[]>("/channels"));
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : t.chat.failedLoadChannels);
-    }
-  };
-
-  useEffect(() => {
-    if (token) fetchChannels();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
+  /*
+   * ============================================================
+   * FETCH CHANNELS
+   * ============================================================
+   */
+  const fetchChannels = async () => {
+    setLoadingChannels(true);
+
+    try {
+      const data = await apiFetch<Channel[]>("/channels");
+
+      setChannels(data);
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : t.chat.failedLoadChannels
+      );
+    } finally {
+      setLoadingChannels(false);
+    }
+  };
+
+  /*
+   * Fetch channels when authentication is ready.
+   */
+  useEffect(() => {
+    if (!token) return;
+
+    void Promise.resolve().then(fetchChannels);
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  /*
+   * ============================================================
+   * CHANNEL FILTERING
+   * ============================================================
+   */
+  const isMember = (ch: Channel) =>
+    ch.members.some((m) => m.user.id === user?.id);
+
+  const myChannels = useMemo(
+    () => channels.filter((ch) => isMember(ch)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [channels, user]
+  );
+
+  const discoverChannels = useMemo(
+    () => channels.filter((ch) => !isMember(ch)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [channels, user]
+  );
+
+  const query = search.trim().toLowerCase();
+
+  const filteredMy = useMemo(
+    () =>
+      query
+        ? myChannels.filter(
+            (c) =>
+              c.name.toLowerCase().includes(query) ||
+              c.description?.toLowerCase().includes(query)
+          )
+        : myChannels,
+    [query, myChannels]
+  );
+
+  const filteredDiscover = useMemo(
+    () =>
+      query
+        ? discoverChannels.filter(
+            (c) =>
+              c.name.toLowerCase().includes(query) ||
+              c.description?.toLowerCase().includes(query)
+          )
+        : discoverChannels,
+    [query, discoverChannels]
+  );
+
+  /*
+   * ============================================================
+   * SELECT CHANNEL
+   * ============================================================
+   */
   const selectChannel = async (ch: Channel) => {
     setActiveChannel(ch);
+    setSidebarOpen(false);
+
     try {
       setMessages(
-        await apiFetch<Message[]>(`/channels/${ch.id}/messages`),
+        await apiFetch<Message[]>(
+          `/channels/${ch.id}/messages`
+        )
       );
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : t.chat.failedLoadMessages,
+        err instanceof Error
+          ? err.message
+          : t.chat.failedLoadMessages
       );
     }
 
-    socket?.emit("join-channel", { channelId: ch.id });
-  };
-
-  const handleAuth = async () => {
-    const url = isSignup ? "/auth/signup" : "/auth/login";
-    const body = isSignup ? { email, password, name } : { email, password };
-
-    try {
-      const data = await apiFetch<{ accessToken: string }>(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+    if (isMember(ch)) {
+      socketRef.current?.emit("join-channel", {
+        channelId: ch.id,
       });
-
-      if (isSignup) {
-        setIsSignup(false);
-        showToast(t.chat.accountCreated, "success");
-        return;
-      }
-
-      setAccessToken(data.accessToken);
-      setToken(data.accessToken);
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : t.chat.authFailed,
-      );
     }
   };
 
+  /*
+   * ============================================================
+   * CREATE CHANNEL
+   * ============================================================
+   */
   const createChannel = async () => {
     if (!channelInput.trim()) return;
+
     try {
       await apiFetch("/channels", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           name: channelInput,
           description: channelDesc,
           userId: user!.id,
         }),
       });
+
       setChannelInput("");
       setChannelDesc("");
+
       fetchChannels();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t.chat.failedCreateChannel);
+      showToast(
+        err instanceof Error
+          ? err.message
+          : t.chat.failedCreateChannel
+      );
     }
   };
 
+  /*
+   * ============================================================
+   * JOIN CHANNEL
+   * ============================================================
+   */
   const joinChannel = async (channelId: number) => {
     try {
       await apiFetch(`/channels/${channelId}/join`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: user!.id }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId: user!.id,
+        }),
       });
+
       fetchChannels();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t.chat.failedJoinChannel);
+      showToast(
+        err instanceof Error
+          ? err.message
+          : t.chat.failedJoinChannel
+      );
     }
   };
 
+  /*
+   * ============================================================
+   * LEAVE CHANNEL
+   * ============================================================
+   */
   const leaveChannel = async (channelId: number) => {
     try {
       await apiFetch(`/channels/${channelId}/leave`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: user!.id }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId: user!.id,
+        }),
       });
-      socket?.emit("leave-channel", { channelId });
+
+      socketRef.current?.emit("leave-channel", {
+        channelId,
+      });
+
       if (activeChannel?.id === channelId) {
         setActiveChannel(null);
         setMessages([]);
       }
+
       fetchChannels();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t.chat.failedLeaveChannel);
+      showToast(
+        err instanceof Error
+          ? err.message
+          : t.chat.failedLeaveChannel
+      );
     }
   };
 
+  /*
+   * ============================================================
+   * SEND MESSAGE
+   * ============================================================
+   */
   const sendMessage = () => {
     if (!input.trim() || !activeChannel) return;
-    socket?.emit("send-message", {
+
+    socketRef.current?.emit("send-message", {
       channelId: activeChannel.id,
       content: input,
     });
+
     setInput("");
   };
 
-  const isMember = (ch: Channel) =>
-    ch.members.some((m) => m.user.id === user?.id);
+  /*
+   * ============================================================
+   * TELEGRAM TOKEN
+   * ============================================================
+   */
+  const copyTelegramToken = async () => {
+    try {
+      await navigator.clipboard.writeText(telegramToken!);
 
+      setTelegramCopied(true);
+
+      setTimeout(() => {
+        setTelegramCopied(false);
+      }, 2000);
+    } catch {
+      showToast(t.chat.failedLinkToken);
+    }
+  };
+
+  /*
+   * ============================================================
+   * SIDEBAR
+   * ============================================================
+   */
+  const rtl = dir === "rtl";
+
+  const drawerHidden = rtl
+    ? "translate-x-full"
+    : "-translate-x-full";
+
+  /*
+   * ============================================================
+   * AUTH LOADING
+   * ============================================================
+   *
+   * Important for hydration:
+   *
+   * The server and client's initial render both see:
+   *
+   * authLoading = true
+   *
+   * So they generate identical HTML.
+   */
+  if (authLoading) {
+    return (
+      <div className="flex h-[calc(100vh-4rem)] items-center justify-center bg-slate-950">
+        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+      </div>
+    );
+  }
+
+  /*
+   * ============================================================
+   * NOT AUTHENTICATED
+   * ============================================================
+   */
   if (!token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-50">
-        <div className="w-full max-w-sm rounded-xl bg-white p-8 shadow-lg">
-          <h1 className="mb-6 text-2xl font-bold text-zinc-800">{t.chat.loginTitle}</h1>
-          <input
-            className="mb-3 w-full rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            placeholder={t.chat.email}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <input
-            className="mb-3 w-full rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            type="password"
-            placeholder={t.chat.password}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          {isSignup && (
-            <input
-              className="mb-3 w-full rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-              placeholder={t.chat.nameOptional}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          )}
-          <button
-            className="w-full rounded-lg bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700"
-            onClick={handleAuth}
-          >
-            {isSignup ? t.chat.signUp : t.chat.logIn}
-          </button>
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-zinc-200" />
-            </div>
-            <div className="relative flex justify-center text-xs text-zinc-400">
-              <span className="bg-white px-2">{t.chat.or}</span>
-            </div>
+      <div className="relative flex h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-slate-950 px-6">
+        <div className="pointer-events-none absolute inset-0 [background-image:radial-gradient(circle_at_20%_20%,rgba(99,102,241,0.25),transparent_45%),radial-gradient(circle_at_80%_80%,rgba(139,92,246,0.2),transparent_45%)]" />
+
+        <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center backdrop-blur-xl">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 shadow-lg shadow-indigo-500/30">
+            <Sparkles className="h-7 w-7 text-white" />
           </div>
-          <a
-            href="http://localhost:3000/auth/google"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-300 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+
+          <h1 className="mt-5 text-xl font-bold text-white">
+            {t.chat.signInRequired}
+          </h1>
+
+          <Link
+            href={`/${lang}/login`}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 transition hover:brightness-110 active:scale-[0.98]"
           >
-            <svg className="h-5 w-5" viewBox="0 0 24 24">
-              <path
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
-                fill="#4285F4"
-              />
-              <path
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                fill="#34A853"
-              />
-              <path
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                fill="#FBBC05"
-              />
-              <path
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                fill="#EA4335"
-              />
-            </svg>
-            {t.chat.signInWithGoogle}
-          </a>
-          <p className="mt-4 text-center text-xs text-zinc-500">
-            {isSignup ? t.chat.alreadyHaveAccount : t.chat.noAccount}{" "}
-            <button
-              className="text-blue-600 hover:underline"
-              onClick={() => setIsSignup(!isSignup)}
-            >
-              {isSignup ? t.chat.logInAction : t.chat.signUpAction}
-            </button>
-          </p>
+            <LogOut className="h-4 w-4" />
+
+            {t.chat.signInCta}
+          </Link>
         </div>
       </div>
     );
   }
 
+  /*
+   * ============================================================
+   * CHAT UI
+   * ============================================================
+   */
   return (
-    <div className="flex h-screen bg-zinc-50">
-      <div className="flex w-80 flex-col border-r border-zinc-200 bg-white">
-        <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
-          <h2 className="text-sm font-semibold text-zinc-700">{t.chat.channels}</h2>
-          <span className="text-xs text-zinc-400">{user?.email}</span>
+    <div className="relative flex h-[calc(100vh-4rem)] overflow-hidden bg-zinc-100">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="absolute inset-0 z-20 bg-black/40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`absolute inset-y-0 start-0 z-30 flex w-80 max-w-[85vw] transform flex-col bg-slate-950 transition-transform duration-300 lg:static lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : drawerHidden
+        }`}
+      >
+        {/* Header */}
+        <div className="flex items-center gap-3 border-b border-slate-800/70 px-4 py-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 shadow-md shadow-indigo-500/25">
+            <Hash className="h-5 w-5 text-white" />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-sm font-bold text-white">
+              {t.chat.channels}
+            </h1>
+
+            <p className="flex items-center gap-1.5 truncate text-xs text-slate-400">
+              <UserRound className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+
+              {user?.email}
+            </p>
+          </div>
+
+          <button
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
         </div>
 
-        <div className="border-b border-zinc-200 px-4 py-2">
+        {/* Search */}
+        <div className="px-4 py-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+
+            <input
+              className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2 pe-3 ps-9 text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              placeholder={t.chat.searchChannels}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Channel lists */}
+        <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-3">
+          {/* Your channels */}
+          <div>
+            <div className="flex items-center justify-between px-2 py-1.5">
+              <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <UserRound className="h-3.5 w-3.5 text-indigo-400" />
+
+                {t.chat.yourChannels}
+              </span>
+
+              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                {myChannels.length}
+              </span>
+            </div>
+
+            {loadingChannels ? (
+              <div className="flex items-center gap-2 px-2 py-3 text-xs text-slate-500">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+
+                {t.chat.loadingChannels}
+              </div>
+            ) : filteredMy.length === 0 ? (
+              <p className="px-2 py-2 text-xs leading-relaxed text-slate-500">
+                {t.chat.noChannelsYet}
+              </p>
+            ) : (
+              <div className="space-y-1">
+                {filteredMy.map((ch) => {
+                  const active =
+                    activeChannel?.id === ch.id;
+
+                  return (
+                    <div
+                      key={ch.id}
+                      className={`group flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2.5 transition-colors ${
+                        active
+                          ? "bg-indigo-500/15 ring-1 ring-indigo-500/40"
+                          : "hover:bg-slate-800/60"
+                      }`}
+                      onClick={() => selectChannel(ch)}
+                    >
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                          active
+                            ? "bg-indigo-500/25 text-indigo-300"
+                            : "bg-slate-800 text-slate-300"
+                        }`}
+                      >
+                        <Hash className="h-4 w-4" />
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`truncate text-sm font-medium ${
+                            active
+                              ? "text-white"
+                              : "text-slate-200"
+                          }`}
+                        >
+                          {ch.name}
+                        </p>
+
+                        {ch.description && (
+                          <p className="truncate text-xs text-slate-500">
+                            {ch.description}
+                          </p>
+                        )}
+                      </div>
+
+                      {ch._count.messages > 0 && (
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            active
+                              ? "bg-indigo-500/25 text-indigo-200"
+                              : "bg-slate-800 text-slate-400"
+                          }`}
+                        >
+                          {ch._count.messages}{" "}
+                          {t.chat.messagesShort}
+                        </span>
+                      )}
+
+                      <button
+                        className="shrink-0 rounded-lg p-1 text-slate-500 opacity-0 transition hover:bg-red-500/20 hover:text-red-400 group-hover:opacity-100"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          leaveChannel(ch.id);
+                        }}
+                        aria-label={t.chat.leave}
+                        title={t.chat.leave}
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Discover */}
+          <div>
+            <div className="flex items-center justify-between px-2 py-1.5">
+              <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <Compass className="h-3.5 w-3.5 text-emerald-400" />
+
+                {t.chat.discoverChannels}
+              </span>
+
+              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                {discoverChannels.length}
+              </span>
+            </div>
+
+            {filteredDiscover.length === 0 ? (
+              <p className="px-2 py-2 text-xs text-slate-500">
+                {t.chat.noChannelsYet}
+              </p>
+            ) : (
+              <div className="space-y-1">
+                {filteredDiscover.map((ch) => (
+                  <div
+                    key={ch.id}
+                    className="rounded-xl bg-slate-900/60 p-2.5 ring-1 ring-slate-800/70"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-300">
+                        <Hash className="h-4 w-4" />
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-slate-200">
+                          {ch.name}
+                        </p>
+
+                        <p className="flex items-center gap-1 text-xs text-slate-500">
+                          <Users className="h-3 w-3" />
+
+                          {ch.members.length}{" "}
+                          {t.chat.members}
+                        </p>
+                      </div>
+
+                      <button
+                        className="shrink-0 rounded-lg bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-400 ring-1 ring-emerald-500/30 transition hover:bg-emerald-500 hover:text-white"
+                        onClick={() => joinChannel(ch.id)}
+                      >
+                        {t.chat.join}
+                      </button>
+                    </div>
+
+                    {ch.description && (
+                      <p className="mt-1.5 truncate pl-10.5 text-xs text-slate-500">
+                        {ch.description}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Telegram link */}
+        <div className="border-t border-slate-800/70 p-3">
           {telegramToken ? (
-            <div className="text-xs">
-              <p className="mb-1 font-medium text-zinc-600">
+            <div className="rounded-xl bg-slate-900/70 p-3 text-xs ring-1 ring-slate-800/70">
+              <p className="mb-1 font-medium text-slate-200">
                 {t.chat.telegramLinkToken}
               </p>
-              <code className="block break-all rounded bg-zinc-100 px-2 py-1 text-zinc-800">
+
+              <code className="block break-all rounded-lg bg-slate-800 px-2 py-1.5 font-mono text-slate-300">
                 {telegramToken}
               </code>
-              <p className="mt-1 text-zinc-500">
+
+              <p className="mt-2 text-slate-400">
                 {t.chat.sendTokenToBot}{" "}
-                <span className="font-medium">@DevCommunityBot</span>
+                <span className="font-medium text-slate-200">
+                  @DevCommunityBot
+                </span>
               </p>
-              <p className="text-zinc-400">
+
+              <p className="text-slate-500">
                 {t.chat.useLinkCommand}
               </p>
+
               <button
-                className="mt-2 rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700"
-                onClick={() => {
-                  navigator.clipboard.writeText(telegramToken);
-                  setTelegramCopied(true);
-                  setTimeout(() => setTelegramCopied(false), 2000);
-                }}
+                className="mt-2 flex items-center gap-1.5 rounded-lg bg-indigo-500/20 px-3 py-1.5 text-xs font-medium text-indigo-300 ring-1 ring-indigo-500/30 transition hover:bg-indigo-500 hover:text-white"
+                onClick={copyTelegramToken}
               >
-                {telegramCopied ? t.chat.copied : t.chat.copyToken}
+                {telegramCopied ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+
+                {telegramCopied
+                  ? t.chat.copied
+                  : t.chat.copyToken}
               </button>
             </div>
           ) : (
             <button
-              className="w-full rounded bg-green-600 py-1.5 text-xs font-medium text-white hover:bg-green-700"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500/15 py-2 text-xs font-semibold text-emerald-400 ring-1 ring-emerald-500/30 transition hover:bg-emerald-500 hover:text-white"
               onClick={async () => {
                 try {
-                  const data = await apiFetch<{ token: string }>(
-                    "/telegram/link-token",
-                    { method: "POST" },
-                  );
+                  const data = await apiFetch<{
+                    token: string;
+                  }>("/telegram/link-token", {
+                    method: "POST",
+                  });
+
                   setTelegramToken(data.token);
                 } catch {
                   showToast(t.chat.failedLinkToken);
                 }
               }}
             >
+              <MessageSquare className="h-4 w-4" />
+
               {t.chat.linkTelegram}
             </button>
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3">
-          {channels.map((ch) => (
-            <div
-              key={ch.id}
-              className={`mb-2 cursor-pointer rounded-lg p-3 transition-colors ${
-                activeChannel?.id === ch.id
-                  ? "bg-blue-50 ring-1 ring-blue-200"
-                  : "hover:bg-zinc-50"
-              }`}
-              onClick={() => selectChannel(ch)}
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-medium text-zinc-800">
-                  # {ch.name}
-                </h3>
-                <span className="text-xs text-zinc-400">
-                  {ch._count.messages}
-                </span>
-              </div>
-              {ch.description && (
-                <p className="mt-1 truncate text-xs text-zinc-500">
-                  {ch.description}
-                </p>
-              )}
-              <div className="mt-2 flex items-center justify-between">
-                <span className="text-xs text-zinc-400">
-                  {ch.members.length} {t.chat.members}
-                </span>
-                {isMember(ch) ? (
-                  <button
-                    className="rounded px-2 py-0.5 text-xs text-red-500 hover:bg-red-50"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      leaveChannel(ch.id);
-                    }}
-                  >
-                    {t.chat.leave}
-                  </button>
-                ) : (
-                  <button
-                    className="rounded px-2 py-0.5 text-xs text-blue-500 hover:bg-blue-50"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      joinChannel(ch.id);
-                    }}
-                  >
-                    {t.chat.join}
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* Create channel */}
+        <div className="border-t border-slate-800/70 p-3">
+          <div className="flex gap-2">
+            <input
+              className="min-w-0 flex-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              placeholder={t.chat.channelName}
+              value={channelInput}
+              onChange={(e) =>
+                setChannelInput(e.target.value)
+              }
+              onKeyDown={(e) =>
+                e.key === "Enter" && createChannel()
+              }
+            />
 
-        <div className="border-t border-zinc-200 p-3">
+            <button
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-600/25 transition hover:brightness-110 active:scale-95"
+              onClick={createChannel}
+              aria-label={t.chat.createChannel}
+              title={t.chat.createChannel}
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+
           <input
-            className="mb-2 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
-            placeholder={t.chat.channelName}
-            value={channelInput}
-            onChange={(e) => setChannelInput(e.target.value)}
-          />
-          <input
-            className="mb-2 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="mt-2 w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
             placeholder={t.chat.descriptionOptional}
             value={channelDesc}
-            onChange={(e) => setChannelDesc(e.target.value)}
+            onChange={(e) =>
+              setChannelDesc(e.target.value)
+            }
           />
-          <button
-            className="w-full rounded-lg bg-blue-600 py-2 text-xs font-medium text-white hover:bg-blue-700"
-            onClick={createChannel}
-          >
-            {t.chat.createChannel}
-          </button>
         </div>
-      </div>
+      </aside>
 
-      <div className="flex flex-1 flex-col">
-        {activeChannel ? (
-          <>
-            <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-800">
-                  # {activeChannel.name}
-                </h2>
-                {activeChannel.description && (
-                  <p className="text-xs text-zinc-500">
-                    {activeChannel.description}
-                  </p>
-                )}
-              </div>
-              <span className="text-xs text-zinc-400">
-                {activeChannel.members.length} {t.chat.members}
-              </span>
-            </div>
+      {/* Main panel */}
+      <main className="flex min-w-0 flex-1 flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-zinc-200/80 bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-600 transition hover:bg-zinc-50 lg:hidden"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open channels"
+            >
+              <Menu className="h-4.5 w-4.5" />
+            </button>
 
-            <div className="flex-1 overflow-y-auto px-6 py-4">
-              {messages.map((msg) => (
-                <div key={msg.id} className="mb-4">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-sm font-medium text-zinc-800">
-                      {msg.user.name || msg.user.email}
-                    </span>
-                    <span className="text-xs text-zinc-400">
-                      {new Date(msg.createdAt).toLocaleTimeString(lang)}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-zinc-600">{msg.content}</p>
+            {activeChannel ? (
+              <>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 shadow-md shadow-indigo-500/25">
+                  <Hash className="h-4 w-4 text-white" />
                 </div>
-              ))}
+
+                <div className="min-w-0">
+                  <h2 className="truncate text-[15px] font-semibold text-zinc-900">
+                    {activeChannel.name}
+                  </h2>
+
+                  {activeChannel.description && (
+                    <p className="truncate text-xs text-zinc-500">
+                      {activeChannel.description}
+                    </p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <h2 className="text-[15px] font-semibold text-zinc-900">
+                {t.chat.channels}
+              </h2>
+            )}
+          </div>
+
+          {activeChannel && (
+            <div className="flex shrink-0 items-center gap-3">
+              <span className="hidden items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 sm:flex">
+                <Users className="h-3.5 w-3.5" />
+
+                {activeChannel.members.length}{" "}
+                {t.chat.members}
+              </span>
+
+              {isMember(activeChannel) && (
+                <button
+                  className="flex items-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500"
+                  onClick={() =>
+                    leaveChannel(activeChannel.id)
+                  }
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+
+                  <span className="hidden sm:inline">
+                    {t.chat.leave}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+          {!activeChannel ? (
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 shadow-lg shadow-indigo-500/30">
+                <Sparkles className="h-7 w-7 text-white" />
+              </div>
+
+              <h3 className="mt-5 text-lg font-semibold text-zinc-800">
+                {t.chat.selectChannel}
+              </h3>
+
+              <p className="mt-1 max-w-xs text-sm text-zinc-500">
+                {t.chat.selectChannelHint}
+              </p>
+            </div>
+          ) : messages.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 ring-1 ring-zinc-200">
+                <MessageSquare className="h-6 w-6 text-zinc-400" />
+              </div>
+
+              <h3 className="mt-4 text-sm font-semibold text-zinc-700">
+                # {activeChannel.name}
+              </h3>
+
+              <p className="mt-1 text-sm text-zinc-500">
+                {t.chat.noMessages}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {messages.map((msg) => {
+                const own = msg.user.id === user?.id;
+
+                return own ? (
+                  <div
+                    key={msg.id}
+                    className="flex justify-end"
+                  >
+                    <div className="max-w-[78%]">
+                      <div className="flex items-baseline justify-end gap-2 pe-1">
+                        <span className="text-[11px] text-zinc-400">
+                          {new Date(
+                            msg.createdAt
+                          ).toLocaleTimeString(lang, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+
+                      <div className="mt-1 rounded-2xl rounded-tr-md bg-gradient-to-br from-indigo-500 to-violet-600 px-4 py-2.5 text-sm leading-relaxed text-white shadow-md shadow-indigo-500/20">
+                        {msg.content}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    key={msg.id}
+                    className="flex items-start gap-2.5"
+                  >
+                    <div
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[11px] font-semibold text-white ${initialsColor(
+                        msg.user
+                      )}`}
+                    >
+                      {initialsOf(msg.user)}
+                    </div>
+
+                    <div className="min-w-0 max-w-[78%]">
+                      <div className="flex items-baseline gap-2 ps-1">
+                        <span className="truncate text-sm font-semibold text-zinc-800">
+                          {msg.user.name ||
+                            msg.user.email}
+                        </span>
+
+                        <span className="shrink-0 text-[11px] text-zinc-400">
+                          {new Date(
+                            msg.createdAt
+                          ).toLocaleTimeString(lang, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+
+                      <div className="mt-1 rounded-2xl rounded-tl-md bg-white px-4 py-2.5 text-sm leading-relaxed text-zinc-700 shadow-sm ring-1 ring-zinc-100">
+                        {msg.content}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
               <div ref={messagesEndRef} />
             </div>
+          )}
+        </div>
 
-            <div className="border-t border-zinc-200 bg-white px-6 py-3">
-              <div className="flex gap-2">
-                <input
-                  className="flex-1 rounded-lg border border-zinc-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-                  placeholder={t.chat.messagePlaceholder.replace(
-                    "{channel}",
-                    activeChannel.name,
-                  )}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-                />
-                <button
-                  className="rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
-                  onClick={sendMessage}
-                >
-                  {t.chat.send}
-                </button>
-              </div>
+        {/* Input */}
+        {activeChannel && isMember(activeChannel) && (
+          <div className="border-t border-zinc-200/80 bg-white px-4 py-4 sm:px-6">
+            <div className="flex items-end gap-2">
+              <input
+                className="flex-1 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-800 placeholder:text-zinc-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                placeholder={t.chat.messagePlaceholder.replace(
+                  "{channel}",
+                  activeChannel.name
+                )}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) =>
+                  e.key === "Enter" && sendMessage()
+                }
+              />
+
+              <button
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 transition hover:brightness-110 active:scale-95"
+                onClick={sendMessage}
+                aria-label={t.chat.send}
+                title={t.chat.send}
+              >
+                <Send className="h-5 w-5" />
+              </button>
             </div>
-          </>
-        ) : (
-          <div className="flex flex-1 items-center justify-center text-sm text-zinc-400">
-            {t.chat.selectChannel}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }
+

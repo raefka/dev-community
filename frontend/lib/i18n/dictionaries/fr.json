@@ -259,7 +259,17 @@
     "failedLeaveChannel": "Échec pour quitter le canal",
     "accountCreated": "Compte créé ! Veuillez vous connecter.",
     "authFailed": "Échec de l'authentification. Veuillez réessayer.",
-    "failedLinkToken": "Échec de la génération du jeton de liaison"
+    "failedLinkToken": "Échec de la génération du jeton de liaison",
+    "yourChannels": "Vos canaux",
+    "discoverChannels": "Découvrir",
+    "searchChannels": "Rechercher des canaux...",
+    "loadingChannels": "Chargement des canaux...",
+    "selectChannelHint": "Choisissez un canal dans la barre latérale pour commencer",
+    "noMessages": "Pas encore de messages — lancez la conversation !",
+    "messagesShort": "msg",
+    "signInRequired": "Connectez-vous pour accéder au chat des développeurs",
+    "signInCta": "Aller à la connexion",
+    "noChannelsYet": "Vous n'avez encore rejoint aucun canal. Découvrez-en un ci-dessous pour commencer."
   },
   "notifications": {
     "title": "Notifications",
