@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../../components/toast";
 import { useLocale } from "@/lib/i18n/locale-provider";
-import { apiFetch, setAccessToken } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 
 const API = "http://localhost:4000";
 
@@ -27,7 +27,6 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      setAccessToken(data.accessToken);
       router.push(`/${lang}/chat`);
     } catch (err) {
       showToast(

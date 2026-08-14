@@ -1,3 +1,5 @@
+import { cookies } from "next/dist/server/request/cookies";
+
 export const API_BASE = "http://localhost:4000";
 
 const ACCESS_TOKEN_KEY = "token";
@@ -24,11 +26,6 @@ export function getAccessToken(): string | null {
   return window.localStorage.getItem(ACCESS_TOKEN_KEY);
 }
 
-export function setAccessToken(token: string | null): void {
-  if (typeof window === "undefined") return;
-  if (token) window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
-  else window.localStorage.removeItem(ACCESS_TOKEN_KEY);
-}
 
 export function decodeToken(token: string): TokenPayload | null {
   try {
@@ -54,15 +51,13 @@ export async function refreshAccessToken(): Promise<string | null> {
     })
       .then(async (res) => {
         if (!res.ok) {
-          setAccessToken(null);
           return null;
         }
         const data = await res.json();
-        if (data.accessToken) setAccessToken(data.accessToken);
+        if (data.accessToken) await cookies.set(ACCESS_TOKEN_KEY, data.accessToken);
         return data.accessToken ?? null;
       })
       .catch(() => {
-        setAccessToken(null);
         return null;
       })
       .finally(() => {
@@ -114,7 +109,6 @@ export async function apiFetch<T = unknown>(
 
   if (!res.ok) {
     if (res.status === 401 && !isAuthRoute) {
-      setAccessToken(null);
       if (
         typeof window !== "undefined" &&
         !window.location.pathname.startsWith("/login")
