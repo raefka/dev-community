@@ -1,10 +1,10 @@
-import { cookies } from "next/dist/server/request/cookies";
+import { useAuthStore } from "@/store/authStore";
 
 export const API_BASE = "http://localhost:4000";
 
-const ACCESS_TOKEN_KEY = "token";
-
 const locales = ["en", "fr", "ar"] as const;
+
+
 
 export function getCurrentLocale(): string {
   if (typeof window === "undefined") return "en";
@@ -22,10 +22,12 @@ export type TokenPayload = {
 let refreshPromise: Promise<string | null> | null = null;
 
 export function getAccessToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(ACCESS_TOKEN_KEY);
+  return getAuthStore().getAccessToken();
 }
 
+function getAuthStore() {
+  return useAuthStore.getState();
+}
 
 export function decodeToken(token: string): TokenPayload | null {
   try {
@@ -54,7 +56,10 @@ export async function refreshAccessToken(): Promise<string | null> {
           return null;
         }
         const data = await res.json();
-        if (data.accessToken) await cookies.set(ACCESS_TOKEN_KEY, data.accessToken);
+        if (data.accessToken) {
+          const store = getAuthStore();
+          store.setAccessToken(data.accessToken);
+        }
         return data.accessToken ?? null;
       })
       .catch(() => {
@@ -109,6 +114,9 @@ export async function apiFetch<T = unknown>(
 
   if (!res.ok) {
     if (res.status === 401 && !isAuthRoute) {
+      const store = getAuthStore();
+      store.logout(); 
+      
       if (
         typeof window !== "undefined" &&
         !window.location.pathname.startsWith("/login")

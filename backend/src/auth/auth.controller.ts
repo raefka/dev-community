@@ -53,13 +53,14 @@ export class AuthController {
 
   @Post('login')
   async login(@Res() response: Response, @Body() loginData: LoginDto) {
-    const tokens = await this.authService.login(loginData);
+    const { user, ...tokens } = await this.authService.login(loginData);
 
     this.setAuthCookies(response, tokens);
 
     return response.json({
       message: 'Logged in',
       accessToken: tokens.accessToken,
+      user,
     });
   }
 

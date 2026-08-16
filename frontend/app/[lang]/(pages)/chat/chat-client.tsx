@@ -25,10 +25,11 @@ import { useLocale } from "@/lib/i18n/locale-provider";
 import {
   apiFetch,
   getAccessToken,
-  setAccessToken,
   refreshAccessToken,
   decodeToken,
 } from "@/lib/api";
+import { useAuthStore } from "@/store/authStore";
+
 
 const WS = "http://localhost:3002";
 
@@ -83,27 +84,10 @@ function initialsColor(u: User): string {
 export default function ChatClient() {
   const { lang, dir, t } = useLocale();
 
-  /*
-   * IMPORTANT:
-   *
-   * Do NOT initialize the token with getAccessToken().
-   *
-   * getAccessToken() can depend on browser storage, which means:
-   *
-   * Server -> token = null
-   * Client -> token = actual token
-   *
-   * That causes a hydration mismatch.
-   *
-   * We therefore start with null and retrieve the token
-   * inside useEffect().
-   */
+  
   const [token, setToken] = useState<string | null>(null);
 
-  /*
-   * This prevents us from displaying the "not authenticated"
-   * UI before we have finished checking the browser's auth state.
-   */
+  
   const [authLoading, setAuthLoading] = useState(true);
 
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -126,9 +110,7 @@ export default function ChatClient() {
 
   const { showToast } = useToast();
 
-  /*
-   * Decode the token only after we have one.
-   */
+  
   const user = token
     ? (() => {
         const payload = decodeToken(token);
@@ -142,46 +124,24 @@ export default function ChatClient() {
       })()
     : null;
 
-  /*
-   * ============================================================
-   * AUTH INITIALIZATION
-   * ============================================================
-   *
-   * This runs ONLY in the browser.
-   *
-   * Order:
-   *
-   * 1. Check accessToken from URL.
-   * 2. Check accessToken from localStorage/session storage.
-   * 3. Try refresh token.
-   * 4. Finish authentication loading.
-   */
+  
   useEffect(() => {
     let mounted = true;
 
     const initializeAuth = async () => {
       try {
-        /*
-         * ------------------------------------------------------
-         * 1. Check token from URL
-         * ------------------------------------------------------
-         *
-         * Example:
-         * /en/chat?accessToken=xxxxx
-         */
         const params = new URLSearchParams(window.location.search);
         const urlToken = params.get("accessToken");
 
         if (urlToken) {
-          setAccessToken(urlToken);
+          const store = useAuthStore.getState();
+          store.setAccessToken(urlToken);
 
           if (mounted) {
             setToken(urlToken);
           }
 
-          /*
-           * Remove the token from the URL after storing it.
-           */
+          
           window.history.replaceState(
             {},
             "",
@@ -191,11 +151,7 @@ export default function ChatClient() {
           return;
         }
 
-        /*
-         * ------------------------------------------------------
-         * 2. Check existing access token
-         * ------------------------------------------------------
-         */
+       
         const storedToken = getAccessToken();
 
         if (storedToken) {
@@ -206,11 +162,7 @@ export default function ChatClient() {
           return;
         }
 
-        /*
-         * ------------------------------------------------------
-         * 3. Try to refresh the access token
-         * ------------------------------------------------------
-         */
+        
         const newToken = await refreshAccessToken();
 
         if (newToken && mounted) {
@@ -232,22 +184,14 @@ export default function ChatClient() {
     };
   }, [lang]);
 
-  /*
-   * ============================================================
-   * AUTO SCROLL
-   * ============================================================
-   */
+  
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
       behavior: "smooth",
     });
   }, [messages]);
 
-  /*
-   * ============================================================
-   * SOCKET.IO
-   * ============================================================
-   */
+  
   useEffect(() => {
     if (!token || !user) return;
 
@@ -286,11 +230,7 @@ export default function ChatClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  /*
-   * ============================================================
-   * FETCH CHANNELS
-   * ============================================================
-   */
+ 
   const fetchChannels = async () => {
     setLoadingChannels(true);
 
@@ -309,9 +249,7 @@ export default function ChatClient() {
     }
   };
 
-  /*
-   * Fetch channels when authentication is ready.
-   */
+ 
   useEffect(() => {
     if (!token) return;
 
@@ -320,11 +258,6 @@ export default function ChatClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  /*
-   * ============================================================
-   * CHANNEL FILTERING
-   * ============================================================
-   */
   const isMember = (ch: Channel) =>
     ch.members.some((m) => m.user.id === user?.id);
 
@@ -366,11 +299,7 @@ export default function ChatClient() {
     [query, discoverChannels]
   );
 
-  /*
-   * ============================================================
-   * SELECT CHANNEL
-   * ============================================================
-   */
+  
   const selectChannel = async (ch: Channel) => {
     setActiveChannel(ch);
     setSidebarOpen(false);
@@ -396,11 +325,7 @@ export default function ChatClient() {
     }
   };
 
-  /*
-   * ============================================================
-   * CREATE CHANNEL
-   * ============================================================
-   */
+  
   const createChannel = async () => {
     if (!channelInput.trim()) return;
 
@@ -430,11 +355,7 @@ export default function ChatClient() {
     }
   };
 
-  /*
-   * ============================================================
-   * JOIN CHANNEL
-   * ============================================================
-   */
+  
   const joinChannel = async (channelId: number) => {
     try {
       await apiFetch(`/channels/${channelId}/join`, {
@@ -457,11 +378,7 @@ export default function ChatClient() {
     }
   };
 
-  /*
-   * ============================================================
-   * LEAVE CHANNEL
-   * ============================================================
-   */
+  
   const leaveChannel = async (channelId: number) => {
     try {
       await apiFetch(`/channels/${channelId}/leave`, {
@@ -493,11 +410,7 @@ export default function ChatClient() {
     }
   };
 
-  /*
-   * ============================================================
-   * SEND MESSAGE
-   * ============================================================
-   */
+  
   const sendMessage = () => {
     if (!input.trim() || !activeChannel) return;
 
@@ -509,11 +422,7 @@ export default function ChatClient() {
     setInput("");
   };
 
-  /*
-   * ============================================================
-   * TELEGRAM TOKEN
-   * ============================================================
-   */
+  
   const copyTelegramToken = async () => {
     try {
       await navigator.clipboard.writeText(telegramToken!);
@@ -528,30 +437,14 @@ export default function ChatClient() {
     }
   };
 
-  /*
-   * ============================================================
-   * SIDEBAR
-   * ============================================================
-   */
+  
   const rtl = dir === "rtl";
 
   const drawerHidden = rtl
     ? "translate-x-full"
     : "-translate-x-full";
 
-  /*
-   * ============================================================
-   * AUTH LOADING
-   * ============================================================
-   *
-   * Important for hydration:
-   *
-   * The server and client's initial render both see:
-   *
-   * authLoading = true
-   *
-   * So they generate identical HTML.
-   */
+  
   if (authLoading) {
     return (
       <div className="flex h-[calc(100vh-4rem)] items-center justify-center bg-slate-950">
@@ -560,11 +453,7 @@ export default function ChatClient() {
     );
   }
 
-  /*
-   * ============================================================
-   * NOT AUTHENTICATED
-   * ============================================================
-   */
+  
   if (!token) {
     return (
       <div className="relative flex h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-slate-950 px-6">
@@ -592,11 +481,7 @@ export default function ChatClient() {
     );
   }
 
-  /*
-   * ============================================================
-   * CHAT UI
-   * ============================================================
-   */
+  
   return (
     <div className="relative flex h-[calc(100vh-4rem)] overflow-hidden bg-zinc-100">
       {/* Mobile overlay */}

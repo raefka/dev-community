@@ -9,6 +9,7 @@ import bcrypt from 'bcrypt';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import type { User } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -42,7 +43,16 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    return this.generateUserTokens(user.id, user.email);
+    const tokens = await this.generateUserTokens(user.id, user.email);
+    return {
+      ...tokens,
+      user: this.sanitizeUser(user),
+    };
+  }
+
+  private sanitizeUser(user: User) {
+    const { password: _password, ...safe } = user;
+    return safe;
   }
 
   async refreshTokens(refreshToken: string) {
