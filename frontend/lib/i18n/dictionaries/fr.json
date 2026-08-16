@@ -276,6 +276,55 @@
     "markAllRead": "Tout marquer comme lu",
     "empty": "Aucune notification"
   },
+  "profile": {
+    "title": "Profil développeur",
+    "subtitle": "Gérez votre profil de développeur",
+    "personalInfo": "Informations personnelles",
+    "name": "Nom complet",
+    "email": "E-mail",
+    "city": "Ville",
+    "experienceLevel": "Niveau d'expérience",
+    "experienceLevels": {
+      "JUNIOR": "Junior",
+      "INTERMEDIATE": "Intermédiaire",
+      "SENIOR": "Sénior",
+      "LEAD": "Lead"
+    },
+    "selectExperience": "Sélectionnez votre niveau d'expérience",
+    "profileLinks": "Liens du profil",
+    "githubLink": "Lien GitHub",
+    "linkedinLink": "Lien LinkedIn",
+    "image": "URL de l'image de profil",
+    "skills": "Compétences",
+    "technologies": "Technologies",
+    "softSkills": "Soft skills",
+    "addTechnology": "Ajouter une technologie",
+    "addSoftSkill": "Ajouter une soft skill",
+    "remove": "Supprimer",
+    "memberSince": "Membre depuis",
+    "memberId": "ID membre",
+    "saveChanges": "Enregistrer les modifications",
+    "saving": "Enregistrement...",
+    "saved": "Profil mis à jour avec succès",
+    "failedUpdate": "Échec de la mise à jour du profil",
+    "notLoggedIn": "Vous devez être connecté pour voir votre profil",
+    "goToLogin": "Aller à la connexion",
+    "notFound": "Profil introuvable",
+    "editProfile": "Modifier le profil",
+    "placeholders": {
+      "name": "ex. Alex Morgan",
+      "city": "ex. Paris",
+      "githubLink": "https://github.com/username",
+      "linkedinLink": "https://linkedin.com/in/username",
+      "image": "https://.../avatar.png",
+      "technology": "ex. TypeScript",
+      "softSkill": "ex. Leadership"
+    },
+    "validation": {
+      "nameRequired": "Veuillez saisir votre nom",
+      "invalidUrl": "Veuillez saisir une URL valide"
+    }
+  },
   "languageSwitcher": {
     "label": "Changer de langue"
   }

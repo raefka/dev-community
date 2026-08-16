@@ -276,6 +276,55 @@
     "markAllRead": "تعليم الكل كمقروء",
     "empty": "لا توجد إشعارات"
   },
+  "profile": {
+    "title": "ملف المطوّر",
+    "subtitle": "إدارة ملفك كمطوّر",
+    "personalInfo": "المعلومات الشخصية",
+    "name": "الاسم الكامل",
+    "email": "البريد الإلكتروني",
+    "city": "المدينة",
+    "experienceLevel": "مستوى الخبرة",
+    "experienceLevels": {
+      "JUNIOR": "مبتدئ",
+      "INTERMEDIATE": "متوسط",
+      "SENIOR": "متقدّم",
+      "LEAD": "قائد"
+    },
+    "selectExperience": "اختر مستوى خبرتك",
+    "profileLinks": "روابط الملف",
+    "githubLink": "رابط GitHub",
+    "linkedinLink": "رابط LinkedIn",
+    "image": "رابط صورة الملف",
+    "skills": "المهارات",
+    "technologies": "التقنيات",
+    "softSkills": "المهارات الناعمة",
+    "addTechnology": "إضافة تقنية",
+    "addSoftSkill": "إضافة مهارة ناعمة",
+    "remove": "إزالة",
+    "memberSince": "عضو منذ",
+    "memberId": "رقم العضو",
+    "saveChanges": "حفظ التغييرات",
+    "saving": "جارٍ الحفظ...",
+    "saved": "تم تحديث الملف بنجاح",
+    "failedUpdate": "تعذر تحديث الملف",
+    "notLoggedIn": "يجب عليك تسجيل الدخول لعرض ملفك",
+    "goToLogin": "الانتقال إلى تسجيل الدخول",
+    "notFound": "الملف غير موجود",
+    "editProfile": "تعديل الملف",
+    "placeholders": {
+      "name": "مثال: علي محمد",
+      "city": "مثال: الرياض",
+      "githubLink": "https://github.com/username",
+      "linkedinLink": "https://linkedin.com/in/username",
+      "image": "https://.../avatar.png",
+      "technology": "مثال: TypeScript",
+      "softSkill": "مثال: القيادة"
+    },
+    "validation": {
+      "nameRequired": "يرجى إدخال اسمك",
+      "invalidUrl": "يرجى إدخال رابط صحيح"
+    }
+  },
   "languageSwitcher": {
     "label": "تغيير اللغة"
   }

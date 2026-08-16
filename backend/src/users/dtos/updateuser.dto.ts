@@ -1,4 +1,5 @@
-import { IsArray, IsEmail, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsEmail, IsEnum, IsOptional, IsString } from 'class-validator';
+import { Experience } from '@prisma/client';
 
 export class UpdateUserDto {
   @IsOptional()
@@ -18,8 +19,8 @@ export class UpdateUserDto {
   city?: string;
 
    @IsOptional()
-  @IsString()
-  experienceLevel?: string;
+  @IsEnum(Experience)
+  experienceLevel?: Experience;
 
    @IsOptional()
   @IsArray()
