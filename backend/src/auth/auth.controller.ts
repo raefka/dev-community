@@ -8,11 +8,17 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
+import { AuthGuard as PassportAuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { SignupDto } from './dtos/signup.dto';
 import { LoginDto } from './dtos/login.dto';
 import { ConfigService } from '@nestjs/config';
+import { AuthGuard } from '../users/guards/auth.guard';
+import {
+  accessCookieOptions,
+  clearCookieOptions,
+  refreshCookieOptions,
+} from './cookie-options';
 import type { Request, Response } from 'express';
 
 @Controller('auth')
@@ -22,52 +28,68 @@ export class AuthController {
     private configService: ConfigService,
   ) {}
 
-  @Post('signup')
-  async signUp(@Body() signupData: SignupDto) {
-    return this.authService.create(signupData);
+  private get accessTokenName(): string {
+    return (
+      this.configService.get<string>('cookie.accessTokenName') ?? 'access_token'
+    );
+  }
+
+  private get refreshTokenName(): string {
+    return (
+      this.configService.get<string>('cookie.refreshTokenName') ??
+      'refresh_token'
+    );
   }
 
   private setAuthCookies(
     response: Response,
     tokens: { accessToken: string; refreshToken: string },
   ) {
-    response.cookie('access_token', tokens.accessToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'strict',
-      maxAge: 1000 * 60 * 60,
+    response.cookie(this.accessTokenName, tokens.accessToken, {
+      ...accessCookieOptions(this.configService),
     });
 
-    response.cookie('refresh_token', tokens.refreshToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'strict',
-      maxAge: 1000 * 60 * 60 * 24 * 7,
+    response.cookie(this.refreshTokenName, tokens.refreshToken, {
+      ...refreshCookieOptions(this.configService),
     });
   }
 
   private clearAuthCookies(response: Response) {
-    response.clearCookie('access_token');
-    response.clearCookie('refresh_token');
+    response.clearCookie(this.accessTokenName, {
+      ...clearCookieOptions(this.configService),
+    });
+    response.clearCookie(this.refreshTokenName, {
+      ...clearCookieOptions(this.configService),
+    });
+  }
+
+  @Post('signup')
+  async signUp(@Body() signupData: SignupDto) {
+    return this.authService.create(signupData);
   }
 
   @Post('login')
-  async login(@Res() response: Response, @Body() loginData: LoginDto) {
+  async login(
+    @Res({ passthrough: true }) response: Response,
+    @Body() loginData: LoginDto,
+  ) {
     const { user, ...tokens } = await this.authService.login(loginData);
 
     this.setAuthCookies(response, tokens);
 
-    return response.json({
+    return {
       message: 'Logged in',
-      accessToken: tokens.accessToken,
       user,
-    });
+    };
   }
 
   @Post('refresh')
-  async refresh(@Req() request: Request, @Res() response: Response) {
+  async refresh(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
     const cookies = request.cookies as Record<string, string> | undefined;
-    const refreshToken = cookies?.refresh_token;
+    const refreshToken = cookies?.[this.refreshTokenName];
 
     if (!refreshToken) {
       throw new UnauthorizedException('No refresh token provided');
@@ -77,23 +99,52 @@ export class AuthController {
       const tokens = await this.authService.refreshTokens(refreshToken);
       this.setAuthCookies(response, tokens);
 
-      return response.json({
-        message: 'Tokens refreshed',
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-      });
+      return { message: 'Tokens refreshed' };
     } catch (error) {
       this.clearAuthCookies(response);
       throw error;
     }
   }
 
+  @Get('me')
+  @UseGuards(AuthGuard)
+  async me(@Req() request: Request) {
+    const userId = (request.user as { sub: number }).sub;
+    const user = await this.authService.findById(userId);
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return user;
+  }
+
+  @Post('logout')
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const cookies = request.cookies as Record<string, string> | undefined;
+    const refreshToken = cookies?.[this.refreshTokenName];
+
+    if (refreshToken) {
+      try {
+        await this.authService.revokeRefreshToken(refreshToken);
+      } catch {
+      }
+    }
+
+    this.clearAuthCookies(response);
+
+    return { message: 'Logged out' };
+  }
+
   @Get('google')
-  @UseGuards(AuthGuard('google'))
+  @UseGuards(PassportAuthGuard('google'))
   async googleAuth() {}
 
   @Get('google/callback')
-  @UseGuards(AuthGuard('google'))
+  @UseGuards(PassportAuthGuard('google'))
   async googleAuthRedirect(@Req() req: Request, @Res() res: Response) {
     const user = req.user as { id: number; email: string };
     const tokens = await this.authService.generateUserTokens(
@@ -102,9 +153,7 @@ export class AuthController {
     );
     this.setAuthCookies(res, tokens);
     const frontendUrl =
-      this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3001';
-    return res.redirect(
-      `${frontendUrl}/chat?accessToken=${tokens.accessToken}&refreshToken=${tokens.refreshToken}`,
-    );
+      this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+    return res.redirect(`${frontendUrl}/chat`);
   }
 }

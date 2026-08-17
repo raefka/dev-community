@@ -1,32 +1,51 @@
-
-import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Request } from 'express';
-import { Observable } from 'rxjs';
+import { ConfigService } from '@nestjs/config';
+import type { Request } from 'express';
+
+interface JwtPayload {
+  sub: number;
+  email: string;
+}
+
+interface RequestWithUser extends Request {
+  user?: JwtPayload;
+}
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-    constructor(private JwtService: JwtService){}
-  canActivate(
-    context: ExecutionContext,
-  ): boolean | Promise<boolean> | Observable<boolean> {
-    const request = context.switchToHttp().getRequest();
-    const token = this.extractTokenFromHeader(request);
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest<RequestWithUser>();
+    const token = this.extractTokenFromRequest(request);
 
     if (!token) {
-        throw new UnauthorizedException('No token provided');
+      throw new UnauthorizedException('No token provided');
     }
 
     try {
-        const payload = this.JwtService.verify(token, { secret: process.env.JWT_SECRET });
-        request.user = payload;
-    } catch (error) {
-        throw new UnauthorizedException('Invalid token');
+      const payload = this.jwtService.verify<JwtPayload>(token, {
+        secret: this.configService.get<string>('jwt.secret'),
+      });
+      request.user = payload;
+    } catch {
+      throw new UnauthorizedException('Invalid token');
     }
     return true;
   }
 
-  private extractTokenFromHeader(request: Request): string | undefined {
-      return request.headers.authorization?.split(' ')[1];
+  private extractTokenFromRequest(request: Request): string | undefined {
+    return (request.cookies as Record<string, string> | undefined)?.[
+      this.configService.get<string>('cookie.accessTokenName') ?? 'access_token'
+    ];
   }
 }

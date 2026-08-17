@@ -5,6 +5,7 @@ import "../globals.css";
 import { ToastProvider } from "../components/toast";
 import { LocaleProvider } from "@/lib/i18n/locale-provider";
 import { LanguageSwitcher } from "@/lib/i18n/language-switcher";
+import AuthProvider from "@/app/components/auth-provider";
 import {
   getDictionary,
   isLocale,
@@ -59,8 +60,10 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col">
         <LocaleProvider lang={lang}>
           <ToastProvider>
-            <LanguageSwitcher />
-            <main className="flex-1">{children}</main>
+            <AuthProvider>
+              <LanguageSwitcher />
+              <main className="flex-1">{children}</main>
+            </AuthProvider>
           </ToastProvider>
         </LocaleProvider>
       </body>

@@ -1,4 +1,3 @@
-import { UsePipes, ValidationPipe } from '@nestjs/common';
 import {
   ConnectedSocket,
   MessageBody,
@@ -9,15 +8,13 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { JwtService } from '@nestjs/jwt';
-import { Socket, Server } from 'socket.io';
+import { ConfigService } from '@nestjs/config';
+import { verifySocketToken } from '../auth/socket-auth';
+import type { AuthenticatedSocket } from '../auth/socket-auth';
+import type { Server } from 'socket.io';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationsGateway } from '../notifications/notifications.gateway';
-
-interface AuthenticatedSocket extends Socket {
-  userId?: number;
-  userName?: string;
-}
 
 @WebSocketGateway(3002, {
   cors: { origin: '*' },
@@ -28,47 +25,40 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   constructor(
     private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
     private readonly notificationsGateway: NotificationsGateway,
   ) {}
 
   async handleConnection(client: AuthenticatedSocket) {
-    try {
-      const token = client.handshake.auth?.token || client.handshake.query?.token;
-      if (!token) {
-        client.emit('error', 'Authentication required');
-        client.disconnect();
-        return;
-      }
+    const auth = verifySocketToken(client, this.jwtService, this.configService);
 
-      const payload = this.jwtService.verify(token as string, {
-        secret: process.env.JWT_SECRET,
-      });
-
-      client.userId = payload.sub;
-      client.userName = payload.email;
-
-      console.log(`User ${client.userName} (${client.userId}) connected`);
-
-      const channels = await this.prisma.channelMember.findMany({
-        where: { userId: client.userId },
-        include: { channel: true },
-      });
-
-      for (const member of channels) {
-        client.join(`channel:${member.channelId}`);
-      }
-
-      client.emit('connected', {
-        userId: client.userId,
-        userName: client.userName,
-        channels: channels.map((c) => c.channelId),
-      });
-    } catch {
+    if (!auth) {
       client.emit('error', 'Invalid token');
       client.disconnect();
+      return;
     }
+
+    client.userId = auth.userId;
+    client.userName = auth.email;
+
+    console.log(`User ${client.userName} (${client.userId}) connected`);
+
+    const channels = await this.prisma.channelMember.findMany({
+      where: { userId: client.userId },
+      include: { channel: true },
+    });
+
+    for (const member of channels) {
+      client.join(`channel:${member.channelId}`);
+    }
+
+    client.emit('connected', {
+      userId: client.userId,
+      userName: client.userName,
+      channels: channels.map((c) => c.channelId),
+    });
   }
 
   handleDisconnect(client: AuthenticatedSocket) {
@@ -85,7 +75,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!client.userId) return;
 
     const membership = await this.prisma.channelMember.findUnique({
-      where: { channelId_userId: { channelId: data.channelId, userId: client.userId } },
+      where: {
+        channelId_userId: { channelId: data.channelId, userId: client.userId },
+      },
     });
 
     if (!membership) {
@@ -123,7 +115,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!client.userId) return;
 
     const membership = await this.prisma.channelMember.findUnique({
-      where: { channelId_userId: { channelId: data.channelId, userId: client.userId } },
+      where: {
+        channelId_userId: { channelId: data.channelId, userId: client.userId },
+      },
     });
 
     if (!membership) {
@@ -161,7 +155,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           data: { channelId: data.channelId, messageId: message.id },
         });
 
-        await this.notificationsGateway.sendNotification(memberId, notification);
+        await this.notificationsGateway.sendNotification(
+          memberId,
+          notification,
+        );
       }
     }
   }

@@ -5,55 +5,45 @@ import {
   Patch,
   ParseIntPipe,
   Post,
-  Headers,
-  UnauthorizedException,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { NotificationsService } from './notifications.service';
+import { AuthGuard } from '../users/guards/auth.guard';
+import type { Request } from 'express';
 
 @Controller('notifications')
+@UseGuards(AuthGuard)
 export class NotificationsController {
-  constructor(
-    private readonly notificationsService: NotificationsService,
-    private readonly jwtService: JwtService,
-  ) {}
+  constructor(private readonly notificationsService: NotificationsService) {}
 
-  private getUserIdFromToken(authHeader: string): number {
-    if (!authHeader) throw new UnauthorizedException('No token provided');
-    const token = authHeader.split(' ')[1];
-    try {
-      const payload = this.jwtService.verify(token, { secret: process.env.JWT_SECRET });
-      return payload.sub;
-    } catch {
-      throw new UnauthorizedException('Invalid token');
-    }
+  private getUserId(request: Request): number {
+    return (request.user as { sub: number }).sub;
   }
 
   @Get()
-  async findAll(@Headers('authorization') auth: string) {
-    const userId = this.getUserIdFromToken(auth);
-    return this.notificationsService.findByUser(userId);
+  async findAll(@Req() request: Request) {
+    return this.notificationsService.findByUser(this.getUserId(request));
   }
 
   @Get('unread/count')
-  async unreadCount(@Headers('authorization') auth: string) {
-    const userId = this.getUserIdFromToken(auth);
-    const count = await this.notificationsService.countUnread(userId);
+  async unreadCount(@Req() request: Request) {
+    const count = await this.notificationsService.countUnread(
+      this.getUserId(request),
+    );
     return { count };
   }
 
   @Patch(':id/read')
   async markRead(
     @Param('id', ParseIntPipe) id: number,
-    @Headers('authorization') auth: string,
+    @Req() request: Request,
   ) {
-    const userId = this.getUserIdFromToken(auth);
-    return this.notificationsService.markRead(id, userId);
+    return this.notificationsService.markRead(id, this.getUserId(request));
   }
 
   @Post('read-all')
-  async markAllRead(@Headers('authorization') auth: string) {
-    const userId = this.getUserIdFromToken(auth);
-    return this.notificationsService.markAllRead(userId);
+  async markAllRead(@Req() request: Request) {
+    return this.notificationsService.markAllRead(this.getUserId(request));
   }
 }

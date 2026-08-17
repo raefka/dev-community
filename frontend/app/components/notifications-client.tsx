@@ -1,15 +1,14 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
-import { io, Socket } from 'socket.io-client'
+import { io } from 'socket.io-client'
 import {
   apiFetch,
-  getAccessToken,
   refreshAccessToken,
+  NOTIFICATIONS_WS_URL,
 } from '@/lib/api'
 import { useLocale } from '@/lib/i18n/locale-provider'
-
-const WS = 'http://localhost:3002'
+import { useUserStore } from '@/store/userStore'
 
 type Notification = {
   id: number
@@ -23,25 +22,18 @@ type Notification = {
 
 export default function NotificationsClient() {
   const { t } = useLocale()
-  const [socket, setSocket] = useState<Socket | null>(null)
+  const user = useUserStore((s) => s.user)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [open, setOpen] = useState(false)
-  const [token, setToken] = useState<string | null>(() => getAccessToken())
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (token) return
-    refreshAccessToken().then((newToken) => {
-      if (newToken) setToken(newToken)
+    if (!user) return
+
+    const s = io(`${NOTIFICATIONS_WS_URL}/notifications`, {
+      withCredentials: true,
     })
-  }, [token])
-
-  useEffect(() => {
-    if (!token) return
-
-    const s = io(`${WS}/notifications`, { auth: { token } })
-    setSocket(s)
 
     s.on('notification', (n: Notification) => {
       setNotifications((prev) => [n, ...prev])
@@ -54,14 +46,17 @@ export default function NotificationsClient() {
 
     s.on('error', (err: string) => {
       if (typeof err === 'string' && /token|authenticated|auth/i.test(err)) {
-        refreshAccessToken().then((newToken) => {
-          if (newToken) setToken(newToken)
+        refreshAccessToken().then((ok) => {
+          if (ok) {
+            s.disconnect()
+            s.connect()
+          }
         })
       }
     })
 
     return () => { s.disconnect() }
-  }, [token])
+  }, [user])
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -74,13 +69,13 @@ export default function NotificationsClient() {
   }, [])
 
   const fetchNotifications = useCallback(async () => {
-    if (!token) return
+    if (!user) return
     try {
       setNotifications(await apiFetch<Notification[]>('/notifications'))
     } catch {
       // ignore refresh failures; WS still provides live updates
     }
-  }, [token])
+  }, [user])
 
   const handleToggle = async () => {
     if (!open) {
@@ -90,7 +85,7 @@ export default function NotificationsClient() {
   }
 
   const handleMarkRead = async (id: number) => {
-    if (!token) return
+    if (!user) return
     try {
       await apiFetch(`/notifications/${id}/read`, { method: 'PATCH' })
     } catch {
@@ -103,7 +98,7 @@ export default function NotificationsClient() {
   }
 
   const handleMarkAllRead = async () => {
-    if (!token) return
+    if (!user) return
     try {
       await apiFetch('/notifications/read-all', { method: 'POST' })
     } catch {
@@ -113,7 +108,7 @@ export default function NotificationsClient() {
     setUnreadCount(0)
   }
 
-  if (!token) return null
+  if (!user) return null
 
   return (
     <div ref={dropdownRef} className="relative">

@@ -22,16 +22,9 @@ import {
 
 import { useToast } from "@/app/components/toast";
 import { useLocale } from "@/lib/i18n/locale-provider";
-import {
-  apiFetch,
-  getAccessToken,
-  refreshAccessToken,
-  decodeToken,
-} from "@/lib/api";
+import { apiFetch, refreshAccessToken, CHAT_WS_URL } from "@/lib/api";
+import { useUserStore } from "@/store/userStore";
 import { useAuthStore } from "@/store/authStore";
-
-
-const WS = "http://localhost:3002";
 
 type User = {
   id: number;
@@ -84,11 +77,8 @@ function initialsColor(u: User): string {
 export default function ChatClient() {
   const { lang, dir, t } = useLocale();
 
-  
-  const [token, setToken] = useState<string | null>(null);
-
-  
-  const [authLoading, setAuthLoading] = useState(true);
+  const currentUser = useUserStore((s) => s.user);
+  const authLoading = useAuthStore((s) => s.isLoading);
 
   const [channels, setChannels] = useState<Channel[]>([]);
   const [loadingChannels, setLoadingChannels] = useState(false);
@@ -110,81 +100,6 @@ export default function ChatClient() {
 
   const { showToast } = useToast();
 
-  
-  const user = token
-    ? (() => {
-        const payload = decodeToken(token);
-
-        return payload
-          ? {
-              id: payload.sub,
-              email: payload.email,
-            }
-          : null;
-      })()
-    : null;
-
-  
-  useEffect(() => {
-    let mounted = true;
-
-    const initializeAuth = async () => {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const urlToken = params.get("accessToken");
-
-        if (urlToken) {
-          const store = useAuthStore.getState();
-          store.setAccessToken(urlToken);
-
-          if (mounted) {
-            setToken(urlToken);
-          }
-
-          
-          window.history.replaceState(
-            {},
-            "",
-            `/${lang}/chat`
-          );
-
-          return;
-        }
-
-       
-        const storedToken = getAccessToken();
-
-        if (storedToken) {
-          if (mounted) {
-            setToken(storedToken);
-          }
-
-          return;
-        }
-
-        
-        const newToken = await refreshAccessToken();
-
-        if (newToken && mounted) {
-          setToken(newToken);
-        }
-      } catch (error) {
-        console.error("Authentication initialization failed:", error);
-      } finally {
-        if (mounted) {
-          setAuthLoading(false);
-        }
-      }
-    };
-
-    void initializeAuth();
-
-    return () => {
-      mounted = false;
-    };
-  }, [lang]);
-
-  
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
       behavior: "smooth",
@@ -193,12 +108,10 @@ export default function ChatClient() {
 
   
   useEffect(() => {
-    if (!token || !user) return;
+    if (!currentUser) return;
 
-    const s = io(WS, {
-      auth: {
-        token,
-      },
+    const s = io(CHAT_WS_URL, {
+      withCredentials: true,
     });
 
     socketRef.current = s;
@@ -212,9 +125,10 @@ export default function ChatClient() {
         typeof err === "string" &&
         /token|authenticated|auth/i.test(err)
       ) {
-        refreshAccessToken().then((newToken) => {
-          if (newToken) {
-            setToken(newToken);
+        refreshAccessToken().then((ok) => {
+          if (ok) {
+            s.disconnect();
+            s.connect();
           }
         });
       } else {
@@ -228,7 +142,7 @@ export default function ChatClient() {
     };
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [currentUser]);
 
  
   const fetchChannels = async () => {
@@ -251,26 +165,26 @@ export default function ChatClient() {
 
  
   useEffect(() => {
-    if (!token) return;
+    if (!currentUser) return;
 
     void Promise.resolve().then(fetchChannels);
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [currentUser]);
 
   const isMember = (ch: Channel) =>
-    ch.members.some((m) => m.user.id === user?.id);
+    ch.members.some((m) => m.user.id === currentUser?.id);
 
   const myChannels = useMemo(
     () => channels.filter((ch) => isMember(ch)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [channels, user]
+    [channels, currentUser]
   );
 
   const discoverChannels = useMemo(
     () => channels.filter((ch) => !isMember(ch)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [channels, user]
+    [channels, currentUser]
   );
 
   const query = search.trim().toLowerCase();
@@ -338,7 +252,7 @@ export default function ChatClient() {
         body: JSON.stringify({
           name: channelInput,
           description: channelDesc,
-          userId: user!.id,
+          userId: currentUser!.id,
         }),
       });
 
@@ -364,7 +278,7 @@ export default function ChatClient() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          userId: user!.id,
+          userId: currentUser!.id,
         }),
       });
 
@@ -387,7 +301,7 @@ export default function ChatClient() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          userId: user!.id,
+          userId: currentUser!.id,
         }),
       });
 
@@ -454,7 +368,7 @@ export default function ChatClient() {
   }
 
   
-  if (!token) {
+  if (!currentUser) {
     return (
       <div className="relative flex h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-slate-950 px-6">
         <div className="pointer-events-none absolute inset-0 [background-image:radial-gradient(circle_at_20%_20%,rgba(99,102,241,0.25),transparent_45%),radial-gradient(circle_at_80%_80%,rgba(139,92,246,0.2),transparent_45%)]" />
@@ -512,7 +426,7 @@ export default function ChatClient() {
             <p className="flex items-center gap-1.5 truncate text-xs text-slate-400">
               <UserRound className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
 
-              {user?.email}
+              {currentUser?.email}
             </p>
           </div>
 
@@ -899,7 +813,7 @@ export default function ChatClient() {
           ) : (
             <div className="space-y-4">
               {messages.map((msg) => {
-                const own = msg.user.id === user?.id;
+                const own = msg.user.id === currentUser?.id;
 
                 return own ? (
                   <div

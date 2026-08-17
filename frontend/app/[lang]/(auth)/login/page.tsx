@@ -4,12 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../../components/toast";
 import { useLocale } from "@/lib/i18n/locale-provider";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, API_BASE } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import { useUserStore } from "@/store/userStore";
 import type { User } from "@/store/userStore";
-
-const API = "http://localhost:4000";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,16 +22,13 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const data = await apiFetch<{ accessToken: string; user: User }>(
-        "/auth/login",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        },
-      );
+      const data = await apiFetch<{ user: User }>("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-      useAuthStore.getState().setAccessToken(data.accessToken);
+      useAuthStore.getState().setAuthenticated(true);
       useUserStore.getState().setUser(data.user);
 
       router.push(`/${lang}/chat`);
@@ -46,7 +41,7 @@ export default function LoginPage() {
   };
 
   const handleGoogleLogin = () => {
-    window.location.href = `${API}/auth/google`;
+    window.location.href = `${API_BASE}/auth/google`;
   };
 
   return (

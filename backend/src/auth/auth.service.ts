@@ -8,6 +8,7 @@ import { LoginDto } from './dtos/login.dto';
 import bcrypt from 'bcrypt';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
+import type { JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import type { User } from '@prisma/client';
 
@@ -60,7 +61,7 @@ export class AuthService {
 
     try {
       payload = await this.jwtService.verifyAsync(refreshToken, {
-        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+        secret: this.configService.get<string>('jwt.refreshSecret'),
       });
     } catch {
       throw new UnauthorizedException('Invalid refresh token');
@@ -82,17 +83,42 @@ export class AuthService {
     return this.generateUserTokens(payload.sub, payload.email);
   }
 
+  async findById(userId: number) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    return user ? this.sanitizeUser(user) : null;
+  }
+
+  async revokeRefreshToken(refreshToken: string) {
+    let payload: { sub: number };
+
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: this.configService.get<string>('jwt.refreshSecret'),
+      });
+    } catch {
+      return;
+    }
+
+    await this.prisma.refreshToken.deleteMany({
+      where: { userId: payload.sub },
+    });
+  }
+
   async generateUserTokens(userId: number, email: string) {
     const payload = { sub: userId, email };
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {
-        secret: this.configService.get<string>('JWT_SECRET'),
-        expiresIn: '1h',
+        secret: this.configService.get<string>('jwt.secret'),
+        expiresIn: this.configService.get<string>(
+          'jwt.accessExpiresIn',
+        ) as JwtSignOptions['expiresIn'],
       }),
       this.jwtService.signAsync(payload, {
-        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-        expiresIn: '7d',
+        secret: this.configService.get<string>('jwt.refreshSecret'),
+        expiresIn: this.configService.get<string>(
+          'jwt.refreshExpiresIn',
+        ) as JwtSignOptions['expiresIn'],
       }),
     ]);
 

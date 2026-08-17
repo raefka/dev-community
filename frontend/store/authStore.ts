@@ -1,35 +1,20 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
-
-const ACCESS_TOKEN_KEY = "token";
-
-
 
 type AuthState = {
-  accessToken: string | null;
-  setAccessToken: (token: string | null) => void;
-  getAccessToken: () => string | null; 
-  logout: () => void;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  setAuthenticated: (value: boolean) => void;
+  setLoading: (value: boolean) => void;
+  clear: () => void;
 };
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set, get) => ({
-      accessToken: null,
+export const useAuthStore = create<AuthState>()((set) => ({
+  isAuthenticated: false,
+  isLoading: true,
 
-      setAccessToken: (token) => {
-        set({ accessToken: token });
-      },
+  setAuthenticated: (value) => set({ isAuthenticated: value }),
 
-      getAccessToken: () => {
-        return get().accessToken;
-      }, 
+  setLoading: (value) => set({ isLoading: value }),
 
-      logout: () => set({ accessToken: null }),
-    }),
-    {
-      name: ACCESS_TOKEN_KEY,
-      partialize: (state) => ({ accessToken: state.accessToken }),
-    },
-  ),
-);
+  clear: () => set({ isAuthenticated: false, isLoading: false }),
+}));

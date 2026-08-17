@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../../components/toast";
 import { useLocale } from "@/lib/i18n/locale-provider";
-
-const API = "http://localhost:4000";
+import { API_BASE } from "@/lib/api";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -30,7 +29,7 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API}/auth/signup`, {
+      const res = await fetch(`${API_BASE}/auth/signup`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

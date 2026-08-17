@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 import { DesktopNavLinks, MobileNavLinks } from "./navlinks";
+import LogoutButton from "./logout-button";
 
 const Navbar = async ({ lang }: { lang: string }) => {
   if (!isLocale(lang)) {
@@ -44,6 +45,12 @@ const Navbar = async ({ lang }: { lang: string }) => {
           <DesktopNavLinks items={items} />
 
           <div className="flex items-center space-x-3">
+            <LogoutButton
+              lang={lang}
+              label={t.nav.logout}
+              className="px-3 py-2 text-[15px] font-medium text-slate-600 transition-colors hover:text-slate-900"
+            />
+
             <Link
               href={`/${lang}/login`}
               className="px-3 py-2 text-[15px] font-medium text-slate-600 transition-colors hover:text-slate-900"
@@ -87,6 +94,12 @@ const Navbar = async ({ lang }: { lang: string }) => {
                 <MobileNavLinks items={items} />
 
                 <div className="my-3 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
+
+                <LogoutButton
+                  lang={lang}
+                  label={t.nav.logout}
+                  className="mx-auto rounded-lg px-3 py-2.5 text-lg font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-blue-600"
+                />
 
                 <Link
                   href={`/${lang}/login`}

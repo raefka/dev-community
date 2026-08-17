@@ -1,10 +1,16 @@
 import { useAuthStore } from "@/store/authStore";
+import { useUserStore } from "@/store/userStore";
+import type { User } from "@/store/userStore";
 
-export const API_BASE = "http://localhost:4000";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+export const CHAT_WS_URL =
+  process.env.NEXT_PUBLIC_CHAT_WS_URL ?? "http://localhost:3002";
+
+export const NOTIFICATIONS_WS_URL =
+  process.env.NEXT_PUBLIC_NOTIFICATIONS_WS_URL ?? "http://localhost:5002";
 
 const locales = ["en", "fr", "ar"] as const;
-
-
 
 export function getCurrentLocale(): string {
   if (typeof window === "undefined") return "en";
@@ -12,64 +18,43 @@ export function getCurrentLocale(): string {
   return (locales as readonly string[]).includes(first) ? first : "en";
 }
 
-export type TokenPayload = {
-  sub: number;
-  email: string;
-  exp: number;
-  iat: number;
-};
+const NO_RETRY_PATHS = ["/auth/login", "/auth/refresh", "/auth/signup"];
 
-let refreshPromise: Promise<string | null> | null = null;
-
-export function getAccessToken(): string | null {
-  return getAuthStore().getAccessToken();
+function isNoRetry(path: string): boolean {
+  return NO_RETRY_PATHS.some((prefix) => path.startsWith(prefix));
 }
 
-function getAuthStore() {
-  return useAuthStore.getState();
-}
+let refreshPromise: Promise<boolean> | null = null;
 
-export function decodeToken(token: string): TokenPayload | null {
-  try {
-    const base64Url = token.split(".")[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const json = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join(""),
-    );
-    return JSON.parse(json) as TokenPayload;
-  } catch {
-    return null;
-  }
-}
-
-export async function refreshAccessToken(): Promise<string | null> {
+export function refreshAccessToken(): Promise<boolean> {
   if (!refreshPromise) {
     refreshPromise = fetch(`${API_BASE}/auth/refresh`, {
       method: "POST",
       credentials: "include",
     })
-      .then(async (res) => {
-        if (!res.ok) {
-          return null;
-        }
-        const data = await res.json();
-        if (data.accessToken) {
-          const store = getAuthStore();
-          store.setAccessToken(data.accessToken);
-        }
-        return data.accessToken ?? null;
-      })
-      .catch(() => {
-        return null;
-      })
+      .then((res) => res.ok)
+      .catch(() => false)
       .finally(() => {
         refreshPromise = null;
       });
   }
   return refreshPromise;
+}
+
+export function clearAuthState(): void {
+  useAuthStore.getState().clear();
+  useUserStore.getState().clearUser();
+}
+
+export function handleSessionExpired(): void {
+  clearAuthState();
+
+  if (
+    typeof window !== "undefined" &&
+    !window.location.pathname.endsWith("/login")
+  ) {
+    window.location.href = `/${getCurrentLocale()}/login`;
+  }
 }
 
 export class ApiError extends Error {
@@ -84,46 +69,35 @@ export class ApiError extends Error {
 
 export async function apiFetch<T = unknown>(
   path: string,
-  options: RequestInit = {},
+  options: RequestInit & { silent?: boolean } = {},
   base: string = API_BASE,
 ): Promise<T> {
-  const isAuthRoute = path.startsWith("/auth/");
-  const token = getAccessToken();
-
-  const headers = new Headers(options.headers);
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const noRetry = isNoRetry(path);
+  const silent = options.silent ?? false;
 
   let res = await fetch(`${base}${path}`, {
     ...options,
-    headers,
     credentials: "include",
   });
 
-  if (res.status === 401 && !isAuthRoute) {
-    const newToken = await refreshAccessToken();
-    if (newToken) {
-      const retryHeaders = new Headers(options.headers);
-      retryHeaders.set("Authorization", `Bearer ${newToken}`);
+  if (res.status === 401 && !noRetry) {
+    const refreshed = await refreshAccessToken();
+
+    if (refreshed) {
       res = await fetch(`${base}${path}`, {
         ...options,
-        headers: retryHeaders,
         credentials: "include",
       });
+    } else if (!silent) {
+      handleSessionExpired();
     }
   }
 
   if (!res.ok) {
-    if (res.status === 401 && !isAuthRoute) {
-      const store = getAuthStore();
-      store.logout(); 
-      
-      if (
-        typeof window !== "undefined" &&
-        !window.location.pathname.startsWith("/login")
-      ) {
-        window.location.href = `/${getCurrentLocale()}/login`;
-      }
+    if (!silent && res.status === 401 && !noRetry) {
+      handleSessionExpired();
     }
+
     const body = await res.json().catch(() => null);
     const message =
       (typeof body?.message === "string" && body.message) ||
@@ -134,4 +108,21 @@ export async function apiFetch<T = unknown>(
 
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+export function fetchMe(): Promise<User> {
+  return apiFetch<User>(
+    "/auth/me",
+    { method: "GET", silent: true },
+  );
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await apiFetch("/auth/logout", { method: "POST" });
+  } catch {
+    // Clearing the local state is still required even if the call fails.
+  } finally {
+    clearAuthState();
+  }
 }
