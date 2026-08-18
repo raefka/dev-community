@@ -121,7 +121,6 @@ export async function logout(): Promise<void> {
   try {
     await apiFetch("/auth/logout", { method: "POST" });
   } catch {
-    // Clearing the local state is still required even if the call fails.
   } finally {
     clearAuthState();
   }

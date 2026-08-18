@@ -47,23 +47,10 @@ const Navbar = async ({ lang }: { lang: string }) => {
           <div className="flex items-center space-x-3">
             <LogoutButton
               lang={lang}
-              label={t.nav.logout}
-              className="px-3 py-2 text-[15px] font-medium text-slate-600 transition-colors hover:text-slate-900"
+            
             />
 
-            <Link
-              href={`/${lang}/login`}
-              className="px-3 py-2 text-[15px] font-medium text-slate-600 transition-colors hover:text-slate-900"
-            >
-              {t.nav.login}
-            </Link>
-
-            <Link
-              href={`/${lang}/signup`}
-              className="rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2 text-[15px] font-semibold text-white shadow-sm shadow-blue-600/25 transition-all duration-200 hover:shadow-md hover:shadow-blue-600/35 hover:brightness-110 active:scale-[0.98]"
-            >
-              {t.nav.signup}
-            </Link>
+            
           </div>
         </div>
 
@@ -97,23 +84,9 @@ const Navbar = async ({ lang }: { lang: string }) => {
 
                 <LogoutButton
                   lang={lang}
-                  label={t.nav.logout}
-                  className="mx-auto rounded-lg px-3 py-2.5 text-lg font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-blue-600"
                 />
 
-                <Link
-                  href={`/${lang}/login`}
-                  className="mx-auto rounded-lg px-3 py-2.5 text-lg font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-blue-600"
-                >
-                  {t.nav.login}
-                </Link>
-
-                <Link
-                  href={`/${lang}/signup`}
-                  className="w-fit mx-auto rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2.5 text-center text-lg font-semibold text-white shadow-sm shadow-blue-600/25 transition-all hover:brightness-110 active:scale-[0.98]"
-                >
-                  {t.nav.signup}
-                </Link>
+                
               </div>
             </SheetContent>
           </Sheet>
