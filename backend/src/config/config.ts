@@ -22,4 +22,12 @@ export default () => ({
     refreshTokenMaxAge: 7 * 24 * 60 * 60 * 1000,
   },
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY || '',
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
+    reservationWindowMinutes: Number(
+      process.env.BOOKING_RESERVATION_WINDOW_MINUTES || 30,
+    ),
+    cleanupIntervalMinutes: Number(process.env.CLEANUP_INTERVAL_MINUTES || 5),
+  },
 });

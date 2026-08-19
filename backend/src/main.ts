@@ -3,9 +3,10 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import { ConfigService } from '@nestjs/config';
+import express from 'express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
   const configService = app.get(ConfigService);
 
   const frontendUrl =
@@ -24,6 +25,12 @@ async function bootstrap() {
   });
 
   app.use(cookieParser());
+
+  // The Stripe webhook needs the raw request body for signature verification,
+  // so register a raw body parser for that path BEFORE the global JSON parser.
+  app.use('/webhooks/stripe', express.raw({ type: '*/*' }));
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
   app.useGlobalPipes(
     new ValidationPipe({

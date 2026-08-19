@@ -96,3 +96,70 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Stripe payments for paid events
+
+Paid events (`Events.price > 0`) go through Stripe Checkout; free events
+(`price == 0`) create a `Booking` directly. Both share a single `Booking`
+model — a `Payment` row (with the price snapshotted at purchase time) is only
+created for paid bookings. On payment, the `Booking` transitions
+`PENDING → CONFIRMED`; on timeout/failure it becomes `EXPIRED` and frees the
+held capacity; on refund it becomes `CANCELLED`.
+
+### Required env vars
+
+Add these to `backend/.env` (never commit them):
+
+```bash
+STRIPE_SECRET_KEY=sk_test_xxx
+STRIPE_WEBHOOK_SECRET=whsec_xxx
+```
+
+Optional tuning:
+
+```bash
+# How long a reservation seat is held (default 30). Also used as the Stripe
+# Checkout session `expires_at` window.
+BOOKING_RESERVATION_WINDOW_MINUTES=30
+
+# How often the cleanup job scans for abandoned PENDING bookings (default 5).
+CLEANUP_INTERVAL_MINUTES=5
+```
+
+### Webhook setup (local development)
+
+1. Start the backend normally (`npm run start:dev`).
+2. Forward Stripe events to the local backend with the Stripe CLI:
+
+   ```bash
+   stripe listen --forward-to localhost:4000/webhooks/stripe
+   ```
+
+   Copy the printed `whsec_...` secret into `STRIPE_WEBHOOK_SECRET`.
+3. Trigger events to exercise the flow:
+
+   ```bash
+   stripe trigger checkout.session.completed
+   stripe trigger checkout.session.expired
+   stripe trigger payment_intent.payment_failed
+   stripe trigger charge.refunded
+   ```
+
+   The `checkout.session.completed` / `checkout.session.expired` events are
+   matched by `Payment.stripeCheckoutSessionId`; `payment_intent.payment_failed`
+   and `charge.refunded` are matched via the `bookingId` metadata copied onto the
+   Payment Intent. Webhook delivery is idempotent — the payment/booking status
+   is checked before updates, so duplicate deliveries are no-ops.
+
+The webhook route (`POST /webhooks/stripe`) reads the **raw** request body for
+signature verification; it is excluded from the global JSON body parser in
+`src/main.ts`. Do not wrap it in any additional body-parsing middleware.
+
+### API
+
+- `POST /booking` `{ userId, eventId }` — free events return the
+  `Booking` (status `CONFIRMED`); paid events return
+  `{ booking, checkoutUrl }` to redirect the client to Stripe Checkout.
+- `GET /booking/status/:id` — returns `{ status, paymentStatus, checkoutSessionId }`
+  so the frontend can poll after the Stripe redirect in case the webhook is slow.
+- `POST /webhooks/stripe` — Stripe webhook (raw body, verified signature).
