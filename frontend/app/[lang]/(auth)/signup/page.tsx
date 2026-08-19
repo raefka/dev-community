@@ -1,72 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useToast } from "../../../components/toast";
+
 import { useLocale } from "@/lib/i18n/locale-provider";
-import { API_BASE } from "@/lib/api";
+import { useSignup } from "@/features/signup/hooks/useSignup";
 
 export default function SignupPage() {
-  const router = useRouter();
-  const { showToast } = useToast();
-  const { lang, t } = useLocale();
+  const { t } = useLocale();
+
+  const {
+    signup,
+    goToLogin,
+    loading,
+  } = useSignup();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
-  const [loading, setLoading] = useState(false);
+  const handleSignup = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
 
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!acceptedTerms) {
-      showToast(t.signup.mustAcceptTerms);
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const res = await fetch(`${API_BASE}/auth/signup`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email,
-          password,
-          name,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        showToast(
-          data.message?.[0] ||
-            data.message ||
-            t.signup.registrationFailed,
-        );
-        setLoading(false);
-        return;
-      }
-
-      showToast(t.signup.accountCreated, "success");
-      setTimeout(() => router.push(`/${lang}/login`), 1500);
-    } catch {
-      showToast(t.signup.connectionError);
-    }
-
-    setLoading(false);
+    await signup(
+      name,
+      email,
+      password,
+      acceptedTerms,
+    );
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-white">
+    <div className="grid min-h-screen bg-white lg:grid-cols-2">
       {/* LEFT SIDE */}
       <div
-        className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-cover bg-center p-10"
+        className="relative hidden flex-col justify-between overflow-hidden bg-cover bg-center p-10 lg:flex"
         style={{
           backgroundImage:
             "url('https://images.unsplash.com/photo-1515879218367-8466d910aaa4?q=80&w=1600&auto=format&fit=crop')",
@@ -74,17 +44,26 @@ export default function SignupPage() {
       >
         <div className="absolute inset-0 bg-black/75" />
 
+        {/* Logo */}
         <div className="relative z-10 flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 backdrop-blur">
-            <span className="text-lg font-bold text-white">&lt;/&gt;</span>
+            <span className="text-lg font-bold text-white">
+              &lt;/&gt;
+            </span>
           </div>
 
           <div>
-            <h1 className="text-xl font-bold text-white">{t.auth.brand}</h1>
-            <p className="text-sm text-zinc-300">{t.auth.brandTagline}</p>
+            <h1 className="text-xl font-bold text-white">
+              {t.auth.brand}
+            </h1>
+
+            <p className="text-sm text-zinc-300">
+              {t.auth.brandTagline}
+            </p>
           </div>
         </div>
 
+        {/* Hero */}
         <div className="relative z-10 max-w-xl">
           <h2 className="text-6xl font-bold leading-tight text-white">
             {t.auth.heroTitle1}
@@ -98,33 +77,52 @@ export default function SignupPage() {
 
           <div className="mt-10 flex gap-12">
             <div>
-              <h3 className="text-4xl font-bold text-white">50K+</h3>
-              <p className="text-zinc-400">{t.auth.statDevelopers}</p>
+              <h3 className="text-4xl font-bold text-white">
+                50K+
+              </h3>
+
+              <p className="text-zinc-400">
+                {t.auth.statDevelopers}
+              </p>
             </div>
 
             <div>
-              <h3 className="text-4xl font-bold text-white">10K+</h3>
-              <p className="text-zinc-400">{t.auth.statProjects}</p>
+              <h3 className="text-4xl font-bold text-white">
+                10K+
+              </h3>
+
+              <p className="text-zinc-400">
+                {t.auth.statProjects}
+              </p>
             </div>
 
             <div>
-              <h3 className="text-4xl font-bold text-white">100+</h3>
-              <p className="text-zinc-400">{t.auth.statCountries}</p>
+              <h3 className="text-4xl font-bold text-white">
+                100+
+              </h3>
+
+              <p className="text-zinc-400">
+                {t.auth.statCountries}
+              </p>
             </div>
           </div>
 
           <div className="mt-14">
-            <p className="mb-4 text-sm text-zinc-400">{t.auth.trustedBy}</p>
+            <p className="mb-4 text-sm text-zinc-400">
+              {t.auth.trustedBy}
+            </p>
 
             <div className="flex gap-4">
-              {["GitHub", "GitLab", "Stack"].map((item) => (
-                <div
-                  key={item}
-                  className="rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-white backdrop-blur"
-                >
-                  {item}
-                </div>
-              ))}
+              {["GitHub", "GitLab", "Stack"].map(
+                (item) => (
+                  <div
+                    key={item}
+                    className="rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-white backdrop-blur"
+                  >
+                    {item}
+                  </div>
+                ),
+              )}
             </div>
           </div>
         </div>
@@ -137,9 +135,15 @@ export default function SignupPage() {
             {t.signup.title}
           </h1>
 
-          <p className="mt-2 text-zinc-500">{t.signup.subtitle}</p>
+          <p className="mt-2 text-zinc-500">
+            {t.signup.subtitle}
+          </p>
 
-          <form onSubmit={handleSignup} className="mt-8 space-y-5">
+          <form
+            onSubmit={handleSignup}
+            className="mt-8 space-y-5"
+          >
+            {/* Username */}
             <div>
               <label className="mb-2 block text-sm font-medium">
                 {t.signup.username}
@@ -148,13 +152,19 @@ export default function SignupPage() {
               <input
                 type="text"
                 required
+                autoComplete="name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t.signup.usernamePlaceholder}
+                onChange={(event) =>
+                  setName(event.target.value)
+                }
+                placeholder={
+                  t.signup.usernamePlaceholder
+                }
                 className="w-full rounded-xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
               />
             </div>
 
+            {/* Email */}
             <div>
               <label className="mb-2 block text-sm font-medium">
                 {t.signup.email}
@@ -163,13 +173,17 @@ export default function SignupPage() {
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(event) =>
+                  setEmail(event.target.value)
+                }
                 placeholder={t.signup.emailPlaceholder}
                 className="w-full rounded-xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
               />
             </div>
 
+            {/* Password */}
             <div>
               <label className="mb-2 block text-sm font-medium">
                 {t.signup.password}
@@ -178,43 +192,57 @@ export default function SignupPage() {
               <input
                 type="password"
                 required
+                autoComplete="new-password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(event) =>
+                  setPassword(event.target.value)
+                }
                 placeholder="••••••••"
                 className="w-full rounded-xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
               />
             </div>
 
-            <label className="flex items-center gap-3 text-sm text-zinc-600">
+            {/* Terms */}
+            <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-600">
               <input
                 type="checkbox"
                 checked={acceptedTerms}
-                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                onChange={(event) =>
+                  setAcceptedTerms(event.target.checked)
+                }
                 className="h-4 w-4 rounded"
               />
 
-              <span>
-                {t.signup.agreeTerms}
-              </span>
+              <span>{t.signup.agreeTerms}</span>
             </label>
 
+            {/* Submit */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-zinc-950 py-3 font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60"
+              className="w-full rounded-xl bg-zinc-950 py-3 font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? t.signup.creatingAccount : t.signup.createAccount}
+              {loading
+                ? t.signup.creatingAccount
+                : t.signup.createAccount}
             </button>
           </form>
 
+          {/* Login divider */}
           <div className="my-8 flex items-center gap-4">
             <div className="h-px flex-1 bg-zinc-200" />
-            <span className="text-sm text-zinc-400">{t.signup.hasAccount}</span>
+
+            <span className="text-sm text-zinc-400">
+              {t.signup.hasAccount}
+            </span>
+
             <div className="h-px flex-1 bg-zinc-200" />
           </div>
 
+          {/* Login button */}
           <button
-            onClick={() => router.push(`/${lang}/login`)}
+            type="button"
+            onClick={goToLogin}
             className="w-full rounded-xl border border-zinc-300 py-3 font-medium transition hover:bg-zinc-50"
           >
             {t.signup.signInInstead}
