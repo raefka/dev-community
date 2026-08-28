@@ -222,7 +222,26 @@
     "failedLoad": "Échec du chargement de l'événement",
     "notFound": "Événement introuvable",
     "scheduleStart": "Début de l'événement",
-    "scheduleEnd": "Fin de l'événement"
+    "scheduleEnd": "Fin de l'événement",
+    "booking": {
+      "confirmTitle": "Confirmer la réservation",
+      "confirmDescription": "Êtes-vous sûr de vouloir réserver cet événement ?",
+      "confirmButton": "Confirmer la réservation",
+      "cancelButton": "Annuler",
+      "bookingButton": "Réservation...",
+      "booked": "Vous êtes inscrit !",
+      "pendingPayment": "Paiement en cours",
+      "processingPayment": "Traitement de votre paiement, cela peut prendre un moment...",
+      "paymentConfirmed": "Paiement confirmé !",
+      "checkBack": "Revenez bientôt pour la confirmation",
+      "bookingCancelled": "Réservation annulée, vous n'avez pas été facturé",
+      "bookingSuccess": "Réservation confirmée avec succès !",
+      "redirecting": "Redirection...",
+      "error": "Une erreur s'est produite. Veuillez réessayer.",
+      "signInRequired": "Veuillez vous connecter pour réserver cet événement",
+      "eventFull": "Cet événement est complet",
+      "alreadyBooked": "Vous avez déjà une réservation pour cet événement"
+    }
   },
   "chat": {
     "loginTitle": "Connexion au chat",

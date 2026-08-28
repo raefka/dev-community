@@ -222,7 +222,26 @@
     "failedLoad": "Failed to load event",
     "notFound": "Event not found",
     "scheduleStart": "Event starts",
-    "scheduleEnd": "Event ends"
+    "scheduleEnd": "Event ends",
+    "booking": {
+      "confirmTitle": "Confirm Booking",
+      "confirmDescription": "Are you sure you want to book this event?",
+      "confirmButton": "Confirm Booking",
+      "cancelButton": "Cancel",
+      "bookingButton": "Booking...",
+      "booked": "You're booked!",
+      "pendingPayment": "Payment processing",
+      "processingPayment": "Processing your payment, this may take a moment...",
+      "paymentConfirmed": "Payment confirmed!",
+      "checkBack": "Check back shortly for confirmation",
+      "bookingCancelled": "Booking cancelled, you were not charged",
+      "bookingSuccess": "Booking confirmed successfully!",
+      "redirecting": "Redirecting...",
+      "error": "Something went wrong. Please try again.",
+      "signInRequired": "Please sign in to book this event",
+      "eventFull": "This event is full",
+      "alreadyBooked": "You already have a booking for this event"
+    }
   },
   "chat": {
     "loginTitle": "Chat Login",

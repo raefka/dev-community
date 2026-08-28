@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useLocale } from '@/lib/i18n/locale-provider'
 import { apiFetch } from '@/lib/api'
+import { useBookEvent } from '@/features/events/hooks/useBookEvent'
+import { BookingConfirmDialog } from '@/features/events/components/BookingConfirmDialog'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -172,6 +174,24 @@ export default function EventDetailPage() {
   const [event, setEvent] = useState<EventDetail | null>(null)
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>(invalidId ? 'error' : 'loading')
   const [tab, setTab] = useState<Tab>('about')
+  const [dialogOpen, setDialogOpen] = useState(false)
+
+  const {
+    bookingState,
+    isBooking,
+    bookingError,
+    paymentStatus,
+    isFree,
+    canBook,
+    bookEvent,
+    t: bt,
+  } = useBookEvent({
+    eventId,
+    eventTitle: event?.title ?? '',
+    eventPrice: event?.price ?? 0,
+    eventDate: event?.startDate ?? '',
+    eventLocation: event?.location ?? '',
+  })
 
   useEffect(() => {
     if (invalidId) return
@@ -385,11 +405,52 @@ export default function EventDetailPage() {
                   </div>
                 </div>
 
-                <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6M5 5h14a1 1 0 011 1v3a2 2 0 000 4v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3a2 2 0 000-4V6a1 1 0 011-1z" />
-                  </svg>
-                  {t.eventDetail.registerNow}
+                <button
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                  onClick={() => {
+                    if (event.isPast) return
+                    if (bookingState === 'booked' || bookingState === 'pending') return
+                    if (isFree) {
+                      setDialogOpen(true)
+                    } else {
+                      bookEvent()
+                    }
+                  }}
+                  disabled={event.isPast || bookingState === 'booked' || bookingState === 'pending' || isBooking || (!isFree && !canBook)}
+                >
+                  {isBooking ? (
+                    <>
+                      <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                      </svg>
+                      {isFree ? bt.eventDetail.booking.bookingButton : bt.eventDetail.booking.redirecting}
+                    </>
+                  ) : bookingState === 'booked' ? (
+                    <>
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      {bt.eventDetail.booking.booked}
+                    </>
+                  ) : bookingState === 'pending' ? (
+                    <>
+                      <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                      </svg>
+                      {bt.eventDetail.booking.pendingPayment}
+                    </>
+                  ) : event.isPast ? (
+                    t.eventDetail.pastEvent
+                  ) : (
+                    <>
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6M5 5h14a1 1 0 011 1v3a2 2 0 000 4v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3a2 2 0 000-4V6a1 1 0 011-1z" />
+                      </svg>
+                      {t.eventDetail.registerNow}
+                    </>
+                  )}
                 </button>
               </div>
 
@@ -448,6 +509,37 @@ export default function EventDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Booking confirmation dialog for free events */}
+      {event && (
+        <BookingConfirmDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          onConfirm={() => {
+            bookEvent()
+            // Close dialog on success (bookEvent will handle state)
+            setTimeout(() => setDialogOpen(false), 100)
+          }}
+          isBooking={isBooking}
+          eventTitle={event.title}
+          eventDate={event.startDate}
+          eventLocation={event.location}
+          error={bookingError}
+        />
+      )}
+
+      {/* Payment status banner after Stripe redirect */}
+      {paymentStatus === 'processing' && (
+        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-medium text-white shadow-lg">
+          <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          {bt.eventDetail.booking.processingPayment}
+        </div>
+      )}
+      {paymentStatus === 'checkBack' && (
+        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-amber-500 px-6 py-3 text-sm font-medium text-white shadow-lg">
+          {bt.eventDetail.booking.checkBack}
+        </div>
+      )}
     </div>
   )
 }

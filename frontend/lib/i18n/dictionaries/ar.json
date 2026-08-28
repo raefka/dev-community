@@ -222,7 +222,26 @@
     "failedLoad": "فشل تحميل الفعالية",
     "notFound": "لم يتم العثور على الفعالية",
     "scheduleStart": "بداية الفعالية",
-    "scheduleEnd": "نهاية الفعالية"
+    "scheduleEnd": "نهاية الفعالية",
+    "booking": {
+      "confirmTitle": "تأكيد الحجز",
+      "confirmDescription": "هل أنت متأكد أنك تريد حجز هذا الحدث؟",
+      "confirmButton": "تأكيد الحجز",
+      "cancelButton": "إلغاء",
+      "bookingButton": "جارٍ الحجز...",
+      "booked": "تم حجز مقعدك!",
+      "pendingPayment": "جارٍ معالجة الدفع",
+      "processingPayment": "جارٍ معالجة الدفع، قد يستغرق ذلك لحظة...",
+      "paymentConfirmed": "تم تأكيد الدفع!",
+      "checkBack": "تحقق مرة أخرى قريبًا للتأكيد",
+      "bookingCancelled": "تم إلغاء الحجز، لم يتم تحصيل أي رسوم",
+      "bookingSuccess": "تم تأكيد الحجز بنجاح!",
+      "redirecting": "جارٍ التحويل...",
+      "error": "حدث خطأ. يرجى المحاولة مرة أخرى.",
+      "signInRequired": "يرجى تسجيل الدخول لحجز هذا الحدث",
+      "eventFull": "هذا الحدث مكتمل",
+      "alreadyBooked": "لديك بالفعل حجز لهذا الحدث"
+    }
   },
   "chat": {
     "loginTitle": "دخول الدردشة",

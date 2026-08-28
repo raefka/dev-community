@@ -95,3 +95,47 @@ export interface EventsStats {
   freeEvents: number;
   cities: number;
 }
+
+// ---------------------------------------------------------------------------
+// Booking types
+// ---------------------------------------------------------------------------
+
+export type BookingStatus = "CONFIRMED" | "PENDING" | "CANCELLED" | "EXPIRED";
+
+export type PaymentStatus =
+  | "PENDING"
+  | "SUCCEEDED"
+  | "FAILED"
+  | "REFUNDED"
+  | "CANCELED"
+  | null;
+
+export interface Booking {
+  id: number;
+  userId: number;
+  eventId: number;
+  status: BookingStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BookingStatusResponse {
+  bookingId: number;
+  status: BookingStatus;
+  paymentStatus: PaymentStatus;
+  checkoutSessionId: string | null;
+}
+
+export interface FreeBookingResponse {
+  id: number;
+  userId: number;
+  eventId: number;
+  status: "CONFIRMED";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaidBookingResponse {
+  booking: Booking;
+  checkoutUrl: string;
+}
