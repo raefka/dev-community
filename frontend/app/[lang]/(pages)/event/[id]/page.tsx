@@ -416,7 +416,7 @@ export default function EventDetailPage() {
                       bookEvent()
                     }
                   }}
-                  disabled={event.isPast || bookingState === 'booked' || bookingState === 'pending' || isBooking || (!isFree && !canBook)}
+                  disabled={event.isPast || bookingState === 'booked' || bookingState === 'pending' || isBooking}
                 >
                   {isBooking ? (
                     <>
