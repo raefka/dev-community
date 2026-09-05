@@ -194,3 +194,70 @@ export const CARD_GRADIENTS: Record<
   webinar:
     "from-purple-950 via-zinc-900 to-black",
 };
+
+export const DETAIL_CATEGORY_META: Record<
+  EventCategory,
+  { badge: string }
+> = {
+  hackathon: { badge: "bg-orange-500/90 text-white" },
+  conference: { badge: "bg-indigo-500/90 text-white" },
+  workshop: { badge: "bg-emerald-500/90 text-white" },
+  meetup: { badge: "bg-amber-500/90 text-white" },
+  webinar: { badge: "bg-purple-500/90 text-white" },
+};
+
+export const DETAIL_FORMAT_META: Record<
+  EventFormat,
+  { dot: string }
+> = {
+  "in-person": { dot: "bg-emerald-400" },
+  virtual: { dot: "bg-purple-400" },
+  hybrid: { dot: "bg-orange-400" },
+};
+
+export function formatDateRangeWithDays(
+  start: string,
+  end: string,
+  locale: string,
+): { range: string; days: number } {
+  const s = new Date(start);
+  const e = new Date(end);
+  const opts: Intl.DateTimeFormatOptions = {
+    month: "short",
+    day: "numeric",
+  };
+  const sameMonth =
+    s.getMonth() === e.getMonth() &&
+    s.getFullYear() === e.getFullYear();
+  const startStr = s.toLocaleDateString(locale, opts);
+  const endStr = sameMonth
+    ? e.toLocaleDateString(locale, {
+        day: "numeric",
+        year: "numeric",
+      })
+    : e.toLocaleDateString(locale, {
+        ...opts,
+        year: "numeric",
+      });
+  const days =
+    Math.round(
+      (e.getTime() - s.getTime()) / 86400000,
+    ) + 1;
+  return {
+    range: `${startStr} \u2013 ${endStr}`,
+    days,
+  };
+}
+
+export function formatTime(
+  iso: string,
+  locale: string,
+): string {
+  return new Date(iso).toLocaleString(locale, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}

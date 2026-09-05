@@ -139,3 +139,43 @@ export interface PaidBookingResponse {
   booking: Booking;
   checkoutUrl: string;
 }
+
+// ---------------------------------------------------------------------------
+// Event detail types
+// ---------------------------------------------------------------------------
+
+export type ScheduleItem = {
+  id: number;
+  time: string;
+  title: string;
+  speaker?: string;
+};
+
+export type Speaker = {
+  id: number;
+  name: string;
+  role?: string;
+};
+
+export type EventDetail = {
+  id: number;
+  title: string;
+  category: EventCategory;
+  format: EventFormat;
+  isPast: boolean;
+  organizer: { name: string };
+  registered: number;
+  capacity: number;
+  tags: string[];
+  description: string;
+  whatYouGet: string[];
+  schedule: ScheduleItem[];
+  speakers: Speaker[];
+  price: number;
+  startDate: string;
+  endDate: string;
+  location: string;
+  url: string | null;
+};
+
+export type EventDetailTab = "about" | "schedule" | "speakers";
