@@ -23,6 +23,7 @@ const Navbar = async ({ lang }: { lang: string }) => {
     { name: t.nav.home, link: `/${lang}` },
     { name: t.nav.events, link: `/${lang}/events` },
     { name: t.nav.chat, link: `/${lang}/chat` },
+    { name: t.nav.cv, link: `/${lang}/cv` },
   ];
 
   return (

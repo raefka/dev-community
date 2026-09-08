@@ -13,6 +13,8 @@ import { ChannelsModule } from './channels/channels.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { TelegramModule } from './telegram/telegram.module';
 import { PaymentsModule } from './payments/payments.module';
+import { AiModule } from './ai/ai.module';
+import { CvModule } from './cv/cv.module';
 import config from './config/config';
 
 @Module({
@@ -43,6 +45,8 @@ import config from './config/config';
     NotificationsModule,
     TelegramModule,
     PaymentsModule,
+    AiModule,
+    CvModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -51,6 +51,34 @@ model User {
   channelMembers ChannelMember[]
   messages      Message[]
   notifications Notification[]
+  cvs            Cv[]
+}
+
+model Cv {
+  id             Int         @id @default(autoincrement())
+  userId         Int
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  originalFileName String
+  mimeType       String
+  extractedText  String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  analyses       CvAnalysis[]
+}
+
+model CvAnalysis {
+  id              Int      @id @default(autoincrement())
+  cvId            Int
+  cv              Cv       @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  overallScore    Int
+  summary         String
+  strengths      Json
+  weaknesses     Json
+  technicalSkills Json
+  softSkills     Json
+  missingSkills  Json
+  recommendations Json
+  createdAt      DateTime @default(now())
 }
 
 model RefreshToken {
