@@ -349,5 +349,17 @@
   },
   "languageSwitcher": {
     "label": "Changer de langue"
+  },
+  "cvHistory": {
+    "title": "Analyses précédentes",
+    "subtitle": "Consultez vos résultats d'analyse CV passés",
+    "noAnalyses": "Aucune analyse pour le moment",
+    "noAnalysesDescription": "Téléchargez votre CV pour obtenir votre première analyse par IA.",
+    "analyzeNew": "Analyser un nouveau CV",
+    "viewDetails": "Voir les détails",
+    "analyzedOn": "Analysé le",
+    "score": "Score",
+    "loading": "Chargement des analyses...",
+    "failedLoad": "Échec du chargement des analyses"
   }
 }
