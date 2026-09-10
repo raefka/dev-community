@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { EventCard } from "@/features/events/components/EventCard";
 import { EventsEmptyState } from "@/features/events/components/EventsEmptyState";
 import { EventsFilters } from "@/features/events/components/EventsFilters";
@@ -7,11 +9,16 @@ import { EventsStats } from "@/features/events/components/EventsStats";
 import { useEvents } from "@/features/events/hooks/useEvents";
 import { CategoryFilter, FormatFilter, PriceFilter } from "@/features/events/types/events.types";
 import { useLocale } from "@/lib/i18n/locale-provider";
+import { useAuthStore } from "@/store/authStore";
+import { useUserStore } from "@/store/userStore";
+import { Button } from "@/components/ui/button";
 
 
 
 export default function EventsPage() {
-  const { t } = useLocale();
+  const { t, lang } = useLocale();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useUserStore((s) => s.user);
 
   const {
     filteredEvents,
@@ -32,7 +39,7 @@ export default function EventsPage() {
     loading,
     error,
 
-    lang,
+    setFilteredEvents,
   } = useEvents();
 
   if (loading) {
@@ -131,6 +138,10 @@ export default function EventsPage() {
     },
   ];
 
+  const handleDeleteEvent = (eventId: number) => {
+    setFilteredEvents((prev) => prev.filter((e) => e.id !== eventId));
+  };
+
   return (
     <div className="min-h-screen bg-zinc-50">
       {/* Statistics */}
@@ -176,6 +187,18 @@ export default function EventsPage() {
 
       {/* Events */}
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Create Event Button */}
+        {isAuthenticated && user && (
+          <div className="mb-6 flex justify-end">
+            <Link href={`/${lang}/addevent`}>
+              <Button>
+                <Plus className="size-4" />
+                Create Event
+              </Button>
+            </Link>
+          </div>
+        )}
+
         {filteredEvents.length === 0 ? (
           <EventsEmptyState
             title={t.events.emptyTitle}
@@ -188,6 +211,8 @@ export default function EventsPage() {
                 key={event.id}
                 event={event}
                 lang={lang}
+                currentUserId={user?.id}
+                onDelete={handleDeleteEvent}
                 labels={{
                   category:
                     t.events.filters[

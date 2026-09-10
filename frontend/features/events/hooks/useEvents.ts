@@ -207,5 +207,7 @@ export function useEvents() {
 
     lang,
     t,
+
+    setFilteredEvents: setEvents,
   };
 }

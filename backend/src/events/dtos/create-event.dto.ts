@@ -45,6 +45,9 @@ export class CreateEventDto {
   @IsUrl()
   url?: string;
 
+  @IsOptional()
+  @IsString()
+  image?: string;
 
   @IsInt()
   price!: number;

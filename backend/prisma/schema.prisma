@@ -129,6 +129,7 @@ model Events{
   endTime       DateTime
   location      String
   url           String?
+  image         String?
   price         Int
   isOnline      Boolean
   nbrOfParticipants Int

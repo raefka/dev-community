@@ -4,6 +4,7 @@ import type {
   BackendEvent,
   Event,
   EventDetail,
+  EventFormValues,
   EventsResponse,
 } from "../types/events.types";
 
@@ -46,6 +47,8 @@ function mapBackendEvent(
     capacity: event.nbrOfParticipants,
     tags: event.tags,
     featured: false,
+    image: event.image ?? undefined,
+    userId: event.userId,
     organizer: {
       name: event.organization ?? "—",
     },
@@ -87,5 +90,66 @@ export const eventsService = {
       location: ev.location,
       url: ev.url,
     };
+  },
+
+  async getEventRaw(id: number): Promise<BackendEvent> {
+    return apiFetch<BackendEvent>(`/events/${id}`);
+  },
+
+  async createEvent(
+    values: EventFormValues,
+    userId: number,
+  ): Promise<BackendEvent> {
+    return apiFetch<BackendEvent>("/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: values.title,
+        description: values.description || null,
+        organization: values.organization || null,
+        location: values.location,
+        url: values.url || null,
+        image: values.image || null,
+        price: values.price,
+        isOnline: values.isOnline,
+        nbrOfParticipants: values.nbrOfParticipants,
+        startTime: values.startTime,
+        endTime: values.endTime,
+        tags: values.tags.map((t) => t.value.trim()).filter(Boolean),
+        gains: values.gains.map((g) => g.value.trim()).filter(Boolean),
+        speakers: values.speakers.map((s) => s.value.trim()).filter(Boolean),
+        userId,
+      }),
+    });
+  },
+
+  async updateEvent(
+    id: number,
+    values: EventFormValues,
+  ): Promise<BackendEvent> {
+    return apiFetch<BackendEvent>(`/events/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: values.title,
+        description: values.description || null,
+        organization: values.organization || null,
+        location: values.location,
+        url: values.url || null,
+        image: values.image || null,
+        price: values.price,
+        isOnline: values.isOnline,
+        nbrOfParticipants: values.nbrOfParticipants,
+        startTime: values.startTime,
+        endTime: values.endTime,
+        tags: values.tags.map((t) => t.value.trim()).filter(Boolean),
+        gains: values.gains.map((g) => g.value.trim()).filter(Boolean),
+        speakers: values.speakers.map((s) => s.value.trim()).filter(Boolean),
+      }),
+    });
+  },
+
+  async deleteEvent(id: number): Promise<void> {
+    await apiFetch(`/events/${id}`, { method: "DELETE" });
   },
 };

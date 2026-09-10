@@ -49,6 +49,8 @@ export interface Event {
   capacity: number;
   tags: string[];
   featured?: boolean;
+  image?: string;
+  userId: number;
   organizer: {
     name: string;
   };
@@ -67,6 +69,7 @@ export interface BackendEvent {
   endTime: string;
   location: string;
   url: string | null;
+  image: string | null;
   price: number;
   isOnline: boolean;
   nbrOfParticipants: number;
@@ -179,3 +182,24 @@ export type EventDetail = {
 };
 
 export type EventDetailTab = "about" | "schedule" | "speakers";
+
+// ---------------------------------------------------------------------------
+// Event form types
+// ---------------------------------------------------------------------------
+
+export interface EventFormValues {
+  title: string;
+  description: string;
+  organization: string;
+  location: string;
+  url: string;
+  image: string;
+  price: number;
+  isOnline: boolean;
+  nbrOfParticipants: number;
+  startTime: string;
+  endTime: string;
+  tags: { value: string }[];
+  gains: { value: string }[];
+  speakers: { value: string }[];
+}
