@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateChannelDto } from './dtos/create-channel.dto';
 import { UpdateChannelDto } from './dtos/update-channel.dto';
@@ -8,7 +12,9 @@ export class ChannelsService {
   constructor(private prisma: PrismaService) {}
 
   async create(dto: CreateChannelDto) {
-    const existing = await this.prisma.channel.findUnique({ where: { name: dto.name } });
+    const existing = await this.prisma.channel.findUnique({
+      where: { name: dto.name },
+    });
     if (existing) {
       throw new ConflictException('Channel name already exists');
     }

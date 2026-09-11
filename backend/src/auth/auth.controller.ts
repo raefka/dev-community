@@ -130,8 +130,7 @@ export class AuthController {
     if (refreshToken) {
       try {
         await this.authService.revokeRefreshToken(refreshToken);
-      } catch {
-      }
+      } catch {}
     }
 
     this.clearAuthCookies(response);

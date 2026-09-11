@@ -59,7 +59,6 @@ export default function UpdateEventPage() {
           location: ev.location,
           url: ev.url ?? "",
           image: ev.image ?? "",
-          price: ev.price,
           isOnline: ev.isOnline,
           nbrOfParticipants: ev.nbrOfParticipants,
           startTime: formatDateForInput(ev.startTime),

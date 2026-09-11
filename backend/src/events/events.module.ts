@@ -6,6 +6,6 @@ import { NotificationsModule } from '../notifications/notifications.module';
 @Module({
   imports: [NotificationsModule],
   providers: [EventsService],
-  controllers: [EventsController]
+  controllers: [EventsController],
 })
 export class EventsModule {}

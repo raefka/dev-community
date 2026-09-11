@@ -40,16 +40,13 @@ export function EventDetailSidebar({
   const isDisabled =
     event.isPast ||
     bookingState === "booked" ||
-    bookingState === "pending" ||
     isBooking;
 
   const handleBook = () => {
     if (event.isPast) return;
-    if (bookingState === "booked" || bookingState === "pending") return;
+    if (bookingState === "booked") return;
     if (isFree) {
       onDialogOpen();
-    } else {
-      onBook();
     }
   };
 
@@ -58,19 +55,12 @@ export function EventDetailSidebar({
       <div className="sticky top-6 space-y-6">
         {/* Ticket & booking */}
         <div className="rounded-2xl border border-zinc-200 bg-white p-6">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            {t.eventDetail.ticketPrice}
-          </p>
           <p className="mb-1 text-3xl font-bold text-zinc-900">
-            {event.price === 0
-              ? t.eventDetail.free
-              : `$${event.price}`}
+            {t.eventDetail.free}
           </p>
-          {event.price === 0 && (
-            <p className="mb-4 text-sm font-medium text-emerald-600">
-              {t.eventDetail.noCreditCard}
-            </p>
-          )}
+          <p className="mb-4 text-sm font-medium text-emerald-600">
+            {t.eventDetail.noCreditCard}
+          </p>
 
           <div className="mb-4">
             <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-zinc-500">
@@ -112,9 +102,7 @@ export function EventDetailSidebar({
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                   />
                 </svg>
-                {isFree
-                  ? bt.eventDetail.booking.bookingButton
-                  : bt.eventDetail.booking.redirecting}
+                {bt.eventDetail.booking.bookingButton}
               </>
             ) : bookingState === "booked" ? (
               <>
@@ -132,29 +120,6 @@ export function EventDetailSidebar({
                   />
                 </svg>
                 {bt.eventDetail.booking.booked}
-              </>
-            ) : bookingState === "pending" ? (
-              <>
-                <svg
-                  className="h-4 w-4 animate-spin"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-                {bt.eventDetail.booking.pendingPayment}
               </>
             ) : event.isPast ? (
               t.eventDetail.pastEvent

@@ -7,7 +7,7 @@ import { EventsEmptyState } from "@/features/events/components/EventsEmptyState"
 import { EventsFilters } from "@/features/events/components/EventsFilters";
 import { EventsStats } from "@/features/events/components/EventsStats";
 import { useEvents } from "@/features/events/hooks/useEvents";
-import { CategoryFilter, FormatFilter, PriceFilter } from "@/features/events/types/events.types";
+import { CategoryFilter, FormatFilter } from "@/features/events/types/events.types";
 import { useLocale } from "@/lib/i18n/locale-provider";
 import { useAuthStore } from "@/store/authStore";
 import { useUserStore } from "@/store/userStore";
@@ -29,9 +29,6 @@ export default function EventsPage() {
 
     format,
     setFormat,
-
-    price,
-    setPrice,
 
     sort,
     setSort,
@@ -120,24 +117,6 @@ export default function EventsPage() {
     },
   ];
 
-  const priceFilters: {
-    value: PriceFilter;
-    label: string;
-  }[] = [
-    {
-      value: "all",
-      label: t.events.filters.anyPrice,
-    },
-    {
-      value: "free",
-      label: t.events.filters.free,
-    },
-    {
-      value: "paid",
-      label: t.events.filters.paid,
-    },
-  ];
-
   const handleDeleteEvent = (eventId: number) => {
     setFilteredEvents((prev) => prev.filter((e) => e.id !== eventId));
   };
@@ -167,19 +146,14 @@ export default function EventsPage() {
         setCategory={setCategory}
         format={format}
         setFormat={setFormat}
-        price={price}
-        setPrice={setPrice}
         sort={sort}
         setSort={setSort}
         labels={{
           categories: categoryFilters,
           formats: formatFilters,
-          prices: priceFilters,
           sort: {
             earliest: t.events.sort.earliest,
             latest: t.events.sort.latest,
-            priceAsc: t.events.sort.priceAsc,
-            priceDesc: t.events.sort.priceDesc,
             titleAsc: t.events.sort.titleAsc,
           },
         }}

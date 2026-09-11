@@ -16,7 +16,6 @@ const eventSchema = z
     location: z.string().min(1, "Location is required"),
     url: z.string(),
     image: z.string(),
-    price: z.number().min(0, "Price must be at least 0"),
     isOnline: z.boolean(),
     nbrOfParticipants: z
       .number()
@@ -54,7 +53,6 @@ export function useEventForm(options: UseEventFormOptions) {
       location: "",
       url: "",
       image: "",
-      price: 0,
       isOnline: false,
       nbrOfParticipants: 50,
       startTime: "",

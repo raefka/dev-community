@@ -16,7 +16,6 @@ import type {
   Event,
   EventsStats,
   FormatFilter,
-  PriceFilter,
   SortOption,
 } from "../types/events.types";
 
@@ -32,9 +31,6 @@ export function useEvents() {
 
   const [format, setFormat] =
     useState<FormatFilter>("all");
-
-  const [price, setPrice] =
-    useState<PriceFilter>("all");
 
   const [sort, setSort] =
     useState<SortOption>("earliest");
@@ -86,10 +82,6 @@ export function useEvents() {
         event.category === "workshop",
     ).length;
 
-    const freeEvents = events.filter(
-      (event) => event.price === 0,
-    ).length;
-
     const cities = new Set(
       events
         .filter(
@@ -105,7 +97,7 @@ export function useEvents() {
       conferences,
       hackathons,
       workshops,
-      freeEvents,
+      freeEvents: events.length,
       cities,
     };
   }, [events]);
@@ -122,20 +114,6 @@ export function useEvents() {
       if (
         format !== "all" &&
         event.format !== format
-      ) {
-        return false;
-      }
-
-      if (
-        price === "free" &&
-        event.price !== 0
-      ) {
-        return false;
-      }
-
-      if (
-        price === "paid" &&
-        event.price === 0
       ) {
         return false;
       }
@@ -157,12 +135,6 @@ export function useEvents() {
             new Date(a.startDate).getTime()
           );
 
-        case "price-asc":
-          return a.price - b.price;
-
-        case "price-desc":
-          return b.price - a.price;
-
         case "title-asc":
           return a.title.localeCompare(
             b.title,
@@ -177,7 +149,6 @@ export function useEvents() {
     events,
     category,
     format,
-    price,
     sort,
     lang,
   ]);
@@ -193,9 +164,6 @@ export function useEvents() {
 
     format,
     setFormat,
-
-    price,
-    setPrice,
 
     sort,
     setSort,

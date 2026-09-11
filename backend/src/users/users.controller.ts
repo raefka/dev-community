@@ -43,7 +43,6 @@ export class UsersController {
     return safe;
   }
 
-  
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.usersService.remove(id);

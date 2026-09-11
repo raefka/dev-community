@@ -5,7 +5,6 @@ import {
 import type {
   CategoryFilter,
   FormatFilter,
-  PriceFilter,
   SortOption,
 } from "../types/events.types";
 
@@ -21,22 +20,16 @@ interface EventsFiltersProps {
   format: FormatFilter;
   setFormat: (value: FormatFilter) => void;
 
-  price: PriceFilter;
-  setPrice: (value: PriceFilter) => void;
-
   sort: SortOption;
   setSort: (value: SortOption) => void;
 
   labels: {
     categories: FilterOption<CategoryFilter>[];
     formats: FilterOption<FormatFilter>[];
-    prices: FilterOption<PriceFilter>[];
 
     sort: {
       earliest: string;
       latest: string;
-      priceAsc: string;
-      priceDesc: string;
       titleAsc: string;
     };
   };
@@ -47,8 +40,6 @@ export function EventsFilters({
   setCategory,
   format,
   setFormat,
-  price,
-  setPrice,
   sort,
   setSort,
   labels,
@@ -97,26 +88,6 @@ export function EventsFilters({
           </button>
         ))}
 
-        <div className="mx-1 h-6 w-px bg-zinc-200" />
-
-        {/* Price */}
-        {labels.prices.map((filter) => (
-          <button
-            key={filter.value}
-            type="button"
-            onClick={() =>
-              setPrice(filter.value)
-            }
-            className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
-              price === filter.value
-                ? "border-orange-500 bg-orange-50 text-orange-700"
-                : "border-zinc-200 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
-            }`}
-          >
-            {filter.label}
-          </button>
-        ))}
-
         {/* Sort */}
         <div className="ml-auto">
           <select
@@ -134,14 +105,6 @@ export function EventsFilters({
 
             <option value="latest">
               {labels.sort.latest}
-            </option>
-
-            <option value="price-asc">
-              {labels.sort.priceAsc}
-            </option>
-
-            <option value="price-desc">
-              {labels.sort.priceDesc}
             </option>
 
             <option value="title-asc">

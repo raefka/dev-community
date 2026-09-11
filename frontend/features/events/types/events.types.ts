@@ -23,16 +23,9 @@ export type FormatFilter =
   | "all"
   | EventFormat;
 
-export type PriceFilter =
-  | "all"
-  | "free"
-  | "paid";
-
 export type SortOption =
   | "earliest"
   | "latest"
-  | "price-asc"
-  | "price-desc"
   | "title-asc";
 
 export interface Event {
@@ -44,7 +37,6 @@ export interface Event {
   startDate: string;
   endDate: string;
   location: string;
-  price: number;
   attendees: number;
   capacity: number;
   tags: string[];
@@ -70,7 +62,6 @@ export interface BackendEvent {
   location: string;
   url: string | null;
   image: string | null;
-  price: number;
   isOnline: boolean;
   nbrOfParticipants: number;
   userId: number;
@@ -103,15 +94,7 @@ export interface EventsStats {
 // Booking types
 // ---------------------------------------------------------------------------
 
-export type BookingStatus = "CONFIRMED" | "PENDING" | "CANCELLED" | "EXPIRED";
-
-export type PaymentStatus =
-  | "PENDING"
-  | "SUCCEEDED"
-  | "FAILED"
-  | "REFUNDED"
-  | "CANCELED"
-  | null;
+export type BookingStatus = "CONFIRMED" | "PENDING" | "CANCELLED";
 
 export interface Booking {
   id: number;
@@ -122,13 +105,6 @@ export interface Booking {
   updatedAt: string;
 }
 
-export interface BookingStatusResponse {
-  bookingId: number;
-  status: BookingStatus;
-  paymentStatus: PaymentStatus;
-  checkoutSessionId: string | null;
-}
-
 export interface FreeBookingResponse {
   id: number;
   userId: number;
@@ -136,11 +112,6 @@ export interface FreeBookingResponse {
   status: "CONFIRMED";
   createdAt: string;
   updatedAt: string;
-}
-
-export interface PaidBookingResponse {
-  booking: Booking;
-  checkoutUrl: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -174,7 +145,6 @@ export type EventDetail = {
   whatYouGet: string[];
   schedule: ScheduleItem[];
   speakers: Speaker[];
-  price: number;
   startDate: string;
   endDate: string;
   location: string;
@@ -194,7 +164,6 @@ export interface EventFormValues {
   location: string;
   url: string;
   image: string;
-  price: number;
   isOnline: boolean;
   nbrOfParticipants: number;
   startTime: string;

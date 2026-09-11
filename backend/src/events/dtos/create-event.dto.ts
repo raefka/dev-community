@@ -49,9 +49,6 @@ export class CreateEventDto {
   @IsString()
   image?: string;
 
-  @IsInt()
-  price!: number;
-
   @IsBoolean()
   isOnline!: boolean;
 

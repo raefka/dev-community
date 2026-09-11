@@ -17,15 +17,6 @@ enum BookingStatus {
   PENDING
   CONFIRMED
   CANCELLED
-  EXPIRED
-}
-
-enum PaymentStatus {
-  PENDING
-  SUCCEEDED
-  FAILED
-  REFUNDED
-  CANCELED
 }
 
 model User {
@@ -97,24 +88,10 @@ model Booking {
   event      Events        @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventId    Int
   status     BookingStatus @default(CONFIRMED)
-  payment    Payment?
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
   @@unique([userId, eventId])
-}
-
-model Payment {
-  id                       Int           @id @default(autoincrement())
-  bookingId                Int           @unique
-  booking                  Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  stripeCheckoutSessionId  String?       @unique
-  stripePaymentIntentId    String?       @unique
-  amount                   Int
-  currency                 String        @default("usd")
-  status                   PaymentStatus @default(PENDING)
-  createdAt                DateTime      @default(now())
-  updatedAt                DateTime      @updatedAt
 }
 
 model Events{
@@ -130,7 +107,6 @@ model Events{
   location      String
   url           String?
   image         String?
-  price         Int
   isOnline      Boolean
   nbrOfParticipants Int
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -242,20 +242,6 @@ export function EventForm({
 
           <div className="grid gap-5 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="price">Price (cents)</FieldLabel>
-              <FieldContent>
-                <Input
-                  id="price"
-                  type="number"
-                  min={0}
-                  placeholder="0 for free"
-                  {...form.register("price")}
-                />
-                <FieldError errors={[{ message: errors.price?.message }]} />
-              </FieldContent>
-            </Field>
-
-            <Field>
               <FieldLabel htmlFor="nbrOfParticipants">
                 <Users className="size-4" />
                 Capacity *

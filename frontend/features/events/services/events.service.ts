@@ -31,7 +31,7 @@ function deriveCategory(tags: string[]): Event["category"] {
 function mapBackendEvent(
   event: BackendEvent,
 ): Event {
-  return {
+    return {
     id: event.id,
     title: event.title,
     description: event.description ?? "",
@@ -42,7 +42,6 @@ function mapBackendEvent(
     startDate: event.startTime,
     endDate: event.endTime,
     location: event.location,
-    price: event.price,
     attendees: event._count?.Bookings ?? 0,
     capacity: event.nbrOfParticipants,
     tags: event.tags,
@@ -84,7 +83,6 @@ export const eventsService = {
         id: i + 1,
         name,
       })),
-      price: ev.price,
       startDate: ev.startTime,
       endDate: ev.endTime,
       location: ev.location,
@@ -110,7 +108,6 @@ export const eventsService = {
         location: values.location,
         url: values.url || null,
         image: values.image || null,
-        price: values.price,
         isOnline: values.isOnline,
         nbrOfParticipants: values.nbrOfParticipants,
         startTime: values.startTime,
@@ -137,7 +134,6 @@ export const eventsService = {
         location: values.location,
         url: values.url || null,
         image: values.image || null,
-        price: values.price,
         isOnline: values.isOnline,
         nbrOfParticipants: values.nbrOfParticipants,
         startTime: values.startTime,

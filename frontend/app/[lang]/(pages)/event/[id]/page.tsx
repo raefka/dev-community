@@ -55,7 +55,6 @@ export default function EventDetailPage() {
     bookingState,
     isBooking,
     bookingError,
-    paymentStatus,
     isFree,
     canBook,
     bookEvent,
@@ -63,9 +62,6 @@ export default function EventDetailPage() {
   } = useBookEvent({
     eventId: event?.id ?? 0,
     eventTitle: event?.title ?? '',
-    eventPrice: event?.price ?? 0,
-    eventDate: event?.startDate ?? '',
-    eventLocation: event?.location ?? '',
   })
 
   const isOwner = currentUser && event && currentUser.id === (event as unknown as { userId?: number }).userId
@@ -205,17 +201,6 @@ export default function EventDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {paymentStatus === 'processing' && (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-medium text-white shadow-lg">
-          <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-          {bookingT.eventDetail.booking.processingPayment}
-        </div>
-      )}
-      {paymentStatus === 'checkBack' && (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-amber-500 px-6 py-3 text-sm font-medium text-white shadow-lg">
-          {bookingT.eventDetail.booking.checkBack}
-        </div>
-      )}
     </div>
   )
 }

@@ -1,29 +1,22 @@
 import {
   ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto } from './dtos/create-booking.dto';
 import { UpdateBookingDto } from './dtos/update-booking.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationsGateway } from '../notifications/notifications.gateway';
-import { StripeService } from '../payments/stripe.service';
 
 @Injectable()
 export class BookingService {
-  private readonly logger = new Logger(BookingService.name);
-
   constructor(
     private prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
     private readonly notificationsGateway: NotificationsGateway,
-    private readonly stripeService: StripeService,
-    private readonly configService: ConfigService,
   ) {}
 
   async create(createBookingDto: CreateBookingDto) {
@@ -45,21 +38,13 @@ export class BookingService {
       throw new NotFoundException('User not found');
     }
 
-    if (event.price === 0) {
-      return this.bookFreeEvent(eventId, userId, event.title);
-    }
-
-    return this.bookPaidEvent(event, user.id);
-  }
-
-  private async bookFreeEvent(eventId: number, userId: number, title: string) {
-    const booking = await this.reserveSeat(eventId, userId, 'CONFIRMED');
+    const booking = await this.reserveSeat(eventId, userId);
 
     const notification = await this.notificationsService.create({
       userId: booking.userId,
       type: 'BOOKING_CONFIRMED',
       title: 'Booking Confirmed',
-      message: `You have booked "${title}".`,
+      message: `You have booked "${event.title}".`,
       data: { eventId: booking.eventId, bookingId: booking.id },
     });
 
@@ -71,54 +56,6 @@ export class BookingService {
     return booking;
   }
 
-  private async bookPaidEvent(
-    event: { id: number; title: string; price: number },
-    userId: number,
-  ) {
-    const booking = await this.reserveSeat(event.id, userId, 'PENDING', {
-      amount: event.price,
-      currency: 'usd',
-    });
-
-    const frontendUrl =
-      this.configService.get<string>('frontendUrl') || 'http://localhost:3000';
-
-    let checkoutSession: Awaited<
-      ReturnType<typeof this.stripeService.createCheckoutSession>
-    >;
-    try {
-      checkoutSession = await this.stripeService.createCheckoutSession({
-        bookingId: booking.id,
-        eventId: event.id,
-        userId,
-        title: event.title,
-        amount: event.price,
-        currency: 'usd',
-        successUrl: `${frontendUrl}/event/${event.id}?payment=success`,
-        cancelUrl: `${frontendUrl}/event/${event.id}?payment=cancelled`,
-      });
-    } catch (error) {
-      this.logger.error(
-        `Failed to create Stripe checkout for booking ${booking.id}`,
-        error,
-      );
-      await this.expireBooking(booking.id);
-      throw error;
-    }
-
-    if (checkoutSession.id) {
-      await this.prisma.payment.update({
-        where: { bookingId: booking.id },
-        data: { stripeCheckoutSessionId: checkoutSession.id },
-      });
-    }
-
-    return {
-      booking,
-      checkoutUrl: checkoutSession.url,
-    };
-  }
-
   /**
    * Reserves a seat for an event inside a transaction.
    *
@@ -127,12 +64,7 @@ export class BookingService {
    * transaction can insert while capacity remains, later ones observe the
    * updated count and are rejected with 409.
    */
-  private async reserveSeat(
-    eventId: number,
-    userId: number,
-    status: 'PENDING' | 'CONFIRMED',
-    paymentData?: { amount: number; currency: string },
-  ) {
+  private async reserveSeat(eventId: number, userId: number) {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const lockedRows = await tx.$queryRaw<
@@ -160,7 +92,7 @@ export class BookingService {
         const bookingsCount = await tx.booking.count({
           where: {
             eventId,
-            status: { in: ['CONFIRMED', 'PENDING'] },
+            status: 'CONFIRMED',
           },
         });
 
@@ -172,24 +104,13 @@ export class BookingService {
           data: {
             userId,
             eventId,
-            status,
+            status: 'CONFIRMED',
           },
           include: {
             user: true,
             event: true,
           },
         });
-
-        if (paymentData) {
-          await tx.payment.create({
-            data: {
-              bookingId: booking.id,
-              amount: paymentData.amount,
-              currency: paymentData.currency,
-              status: 'PENDING',
-            },
-          });
-        }
 
         return booking;
       });
@@ -202,19 +123,6 @@ export class BookingService {
       }
       throw error;
     }
-  }
-
-  private async expireBooking(bookingId: number) {
-    await this.prisma.$transaction([
-      this.prisma.payment.updateMany({
-        where: { bookingId, status: 'PENDING' },
-        data: { status: 'FAILED' },
-      }),
-      this.prisma.booking.updateMany({
-        where: { id: bookingId, status: 'PENDING' },
-        data: { status: 'EXPIRED' },
-      }),
-    ]);
   }
 
   async findAll() {
@@ -242,28 +150,6 @@ export class BookingService {
     }
 
     return booking;
-  }
-
-  async getBookingStatus(id: number) {
-    const booking = await this.prisma.booking.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        status: true,
-        payment: { select: { status: true, stripeCheckoutSessionId: true } },
-      },
-    });
-
-    if (!booking) {
-      throw new NotFoundException('Booking not found');
-    }
-
-    return {
-      bookingId: booking.id,
-      status: booking.status,
-      paymentStatus: booking.payment?.status ?? null,
-      checkoutSessionId: booking.payment?.stripeCheckoutSessionId ?? null,
-    };
   }
 
   async getBookingByUser(userId: number) {

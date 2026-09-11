@@ -52,7 +52,9 @@ export class CvService {
   async getAnalysesByUser(userId: number) {
     const analyses = await this.prisma.cvAnalysis.findMany({
       where: { cv: { userId } },
-      include: { cv: { select: { id: true, originalFileName: true, createdAt: true } } },
+      include: {
+        cv: { select: { id: true, originalFileName: true, createdAt: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -68,7 +70,16 @@ export class CvService {
   async getAnalysisById(analysisId: number, userId: number) {
     const analysis = await this.prisma.cvAnalysis.findUnique({
       where: { id: analysisId },
-      include: { cv: { select: { id: true, originalFileName: true, userId: true, createdAt: true } } },
+      include: {
+        cv: {
+          select: {
+            id: true,
+            originalFileName: true,
+            userId: true,
+            createdAt: true,
+          },
+        },
+      },
     });
 
     if (!analysis) {
@@ -87,12 +98,12 @@ export class CvService {
       id: analysis.id,
       overallScore: analysis.overallScore,
       summary: analysis.summary,
-      strengths: analysis.strengths as any,
-      weaknesses: analysis.weaknesses as any,
-      technicalSkills: analysis.technicalSkills as any,
-      softSkills: analysis.softSkills as any,
-      missingSkills: analysis.missingSkills as any,
-      recommendations: analysis.recommendations as any,
+      strengths: analysis.strengths,
+      weaknesses: analysis.weaknesses,
+      technicalSkills: analysis.technicalSkills,
+      softSkills: analysis.softSkills,
+      missingSkills: analysis.missingSkills,
+      recommendations: analysis.recommendations,
       createdAt: analysis.createdAt,
     };
   }
@@ -107,6 +118,9 @@ export interface CvAnalysisResponse {
   technicalSkills: string[];
   softSkills: string[];
   missingSkills: string[];
-  recommendations: { priority: 'high' | 'medium' | 'low'; recommendation: string }[];
+  recommendations: {
+    priority: 'high' | 'medium' | 'low';
+    recommendation: string;
+  }[];
   createdAt: Date;
 }

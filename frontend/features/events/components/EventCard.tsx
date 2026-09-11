@@ -307,10 +307,8 @@ export function EventCard({
 
               {/* Actions */}
               <div className="flex items-center justify-between">
-                <span className="text-base font-bold text-zinc-900">
-                  {event.price === 0
-                    ? labels.free
-                    : `$${event.price}`}
+                <span className="text-base font-bold text-emerald-600">
+                  {labels.free}
                 </span>
 
                 <div className="flex items-center gap-2">

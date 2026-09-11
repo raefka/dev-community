@@ -2,7 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { AiService } from '../services/ai.service';
-import { CvAnalysisSchema, type CvAnalysis } from '../schemas/cv-analysis.schema';
+import {
+  CvAnalysisSchema,
+  type CvAnalysis,
+} from '../schemas/cv-analysis.schema';
 import {
   CV_ANALYSIS_SYSTEM_PROMPT,
   CV_ANALYSIS_USER_TEMPLATE,
@@ -118,7 +121,9 @@ export class CvAgent {
         }
         currentChunk = paragraph;
       } else {
-        currentChunk = currentChunk ? `${currentChunk}\n\n${paragraph}` : paragraph;
+        currentChunk = currentChunk
+          ? `${currentChunk}\n\n${paragraph}`
+          : paragraph;
       }
     }
 

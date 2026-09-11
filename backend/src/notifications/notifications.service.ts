@@ -11,7 +11,7 @@ export class NotificationsService {
     type: NotificationType;
     title: string;
     message: string;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     data?: any;
   }) {
     return this.prisma.notification.create({

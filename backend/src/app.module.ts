@@ -12,7 +12,6 @@ import { ChatModule } from './chat/chat.module';
 import { ChannelsModule } from './channels/channels.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { TelegramModule } from './telegram/telegram.module';
-import { PaymentsModule } from './payments/payments.module';
 import { AiModule } from './ai/ai.module';
 import { CvModule } from './cv/cv.module';
 import config from './config/config';
@@ -44,7 +43,6 @@ import config from './config/config';
     ChannelsModule,
     NotificationsModule,
     TelegramModule,
-    PaymentsModule,
     AiModule,
     CvModule,
   ],

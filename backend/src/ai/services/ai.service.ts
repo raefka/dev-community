@@ -12,7 +12,8 @@ export class AiService implements OnModuleInit {
 
   onModuleInit() {
     const apiKey = this.configService.get<string>('ai.googleApiKey') ?? '';
-    const model = this.configService.get<string>('ai.googleModel') ?? 'gemini-2.0-flash';
+    const model =
+      this.configService.get<string>('ai.googleModel') ?? 'gemini-2.0-flash';
 
     this.chatModel = new ChatGoogleGenerativeAI({
       model,

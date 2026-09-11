@@ -133,7 +133,12 @@ describe('CvService', () => {
         missingSkills: [],
         recommendations: [],
         createdAt: new Date(),
-        cv: { id: 1, originalFileName: 'test.pdf', userId: 1, createdAt: new Date() },
+        cv: {
+          id: 1,
+          originalFileName: 'test.pdf',
+          userId: 1,
+          createdAt: new Date(),
+        },
       });
 
       const result = await service.getAnalysisById(1, 1);
