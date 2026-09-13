@@ -8,16 +8,22 @@ import { useAuthStore } from "@/store/authStore";
 import { useUserStore } from "@/store/userStore";
 
 import { bookingService } from "../services/booking.service";
+import { emailService } from "../services/email.service";
 
 type BookingState = "idle" | "booked" | "unknown";
 
 interface UseBookEventOptions {
   eventId: number;
   eventTitle?: string;
+  eventDate?: string;
+  eventLocation?: string;
 }
 
 export function useBookEvent({
   eventId,
+  eventTitle,
+  eventDate,
+  eventLocation,
 }: UseBookEventOptions) {
   const { t } = useLocale();
   const { showToast } = useToast();
@@ -89,6 +95,18 @@ export function useBookEvent({
       setBookingState("booked");
       setBookingId(response.id);
       showToast(t.eventDetail.booking.bookingSuccess, "success");
+
+      if (user?.email && user?.name && eventDate && eventLocation) {
+        emailService
+          .sendBookingConfirmation({
+            userEmail: user.email,
+            userName: user.name,
+            eventName: eventTitle ?? "",
+            eventDate,
+            eventLocation,
+          })
+          .catch(() => {});
+      }
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : t.eventDetail.booking.error;
@@ -97,7 +115,7 @@ export function useBookEvent({
     } finally {
       setIsBooking(false);
     }
-  }, [eventId, isAuthenticated, user, isBooking, t, showToast]);
+  }, [eventId, eventTitle, eventDate, eventLocation, isAuthenticated, user, isBooking, t, showToast]);
 
   const isFree = true;
   const isFull = false;

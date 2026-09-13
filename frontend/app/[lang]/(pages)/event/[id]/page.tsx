@@ -62,6 +62,8 @@ export default function EventDetailPage() {
   } = useBookEvent({
     eventId: event?.id ?? 0,
     eventTitle: event?.title ?? '',
+    eventDate: event?.startDate ?? '',
+    eventLocation: event?.location ?? '',
   })
 
   const isOwner = currentUser && event && currentUser.id === (event as unknown as { userId?: number }).userId
