@@ -89,6 +89,7 @@ export default async function Home({
   const items = [
     { name: t.nav.home, link: `/${lang}` },
     { name: t.nav.events, link: `/${lang}/events` },
+    { name: t.nav.projects, link: `/${lang}/projects` },
     { name: t.nav.chat, link: `/${lang}/chat` },
     { name: t.nav.login, link: `/${lang}/login` },
   ];
