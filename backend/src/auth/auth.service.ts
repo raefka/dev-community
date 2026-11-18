@@ -10,7 +10,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import type { JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import type { User } from '@prisma/client';
+import type { Role, User } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -44,7 +44,11 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const tokens = await this.generateUserTokens(user.id, user.email);
+    const tokens = await this.generateUserTokens(
+      user.id,
+      user.email,
+      user.role,
+    );
     return {
       ...tokens,
       user: this.sanitizeUser(user),
@@ -80,7 +84,16 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    return this.generateUserTokens(payload.sub, payload.email);
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { id: true, email: true, role: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return this.generateUserTokens(user.id, user.email, user.role);
   }
 
   async findById(userId: number) {
@@ -104,8 +117,8 @@ export class AuthService {
     });
   }
 
-  async generateUserTokens(userId: number, email: string) {
-    const payload = { sub: userId, email };
+  async generateUserTokens(userId: number, email: string, role: Role = 'USER') {
+    const payload = { sub: userId, email, role };
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {

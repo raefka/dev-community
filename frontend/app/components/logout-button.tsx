@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 
 import { logout } from "@/lib/api";
+import { useLocale } from "@/lib/i18n/locale-provider";
 import { useUserStore } from "@/store/userStore";
 
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,7 @@ export default function LogoutButton({
   lang: string;
 }) {
   const router = useRouter();
+  const { t } = useLocale();
 
   const user = useUserStore((state) => state.user);
 
@@ -36,17 +39,6 @@ export default function LogoutButton({
     } catch (error) {
       console.error("Logout failed:", error);
     }
-  };
-
-  const getInitials = () => {
-    const name = user.name || "U";
-
-    return name
-      .split(" ")
-      .map((word) => word[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
   };
 
   return (
@@ -79,6 +71,22 @@ export default function LogoutButton({
         </div>
 
         <DropdownMenuSeparator />
+
+        {user.role === "ADMIN" && (
+          <>
+            <DropdownMenuItem className="cursor-pointer rounded-lg">
+              <Link
+                href={`/${lang}/admin`}
+                className="flex w-full items-center"
+              >
+                <ShieldCheck className="mr-2 h-4 w-4" />
+                <span>{t.nav.admin}</span>
+              </Link>
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+          </>
+        )}
 
         <DropdownMenuItem
           onClick={handleLogout}

@@ -3,10 +3,13 @@ import { persist } from "zustand/middleware";
 
 export type ExperienceLevel = "JUNIOR" | "INTERMEDIATE" | "SENIOR" | "LEAD";
 
+export type UserRole = "USER" | "ADMIN";
+
 export type User = {
   id: number;
   email: string;
   name: string | null;
+  role: UserRole;
   googleId: string | null;
   telegramId: string | null;
   telegramLinkToken: string | null;

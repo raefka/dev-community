@@ -15,6 +15,7 @@ import { TelegramModule } from './telegram/telegram.module';
 import { AiModule } from './ai/ai.module';
 import { CvModule } from './cv/cv.module';
 import { ProjectsModule } from './projects/projects.module';
+import { AdminModule } from './admin/admin.module';
 import config from './config/config';
 
 @Module({
@@ -47,6 +48,7 @@ import config from './config/config';
     AiModule,
     CvModule,
     ProjectsModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

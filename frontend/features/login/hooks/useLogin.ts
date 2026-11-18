@@ -35,7 +35,10 @@ export function useLogin() {
 
       useUserStore.getState().setUser(data.user);
 
-      router.push(`/${lang}/chat`);
+      const destination =
+        data.user.role === "ADMIN" ? `/${lang}/admin` : `/${lang}/chat`;
+
+      router.push(destination);
     } catch (error) {
       showToast(
         error instanceof Error

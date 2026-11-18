@@ -8,18 +8,34 @@ const REFRESH_TOKEN_COOKIE = "refresh_token";
 const locales = ["en", "fr", "ar"] as const;
 const defaultLocale = "en";
 
-const protectedRoutes = ["/events", "/chat", "/event", "/profile"];
+const protectedRoutes = ["/events", "/chat", "/event", "/profile", "/admin"];
 
-function isTokenExpired(token: string): boolean {
+type AccessTokenPayload = {
+  exp?: number;
+  role?: "USER" | "ADMIN";
+};
+
+function decodeToken(token: string): AccessTokenPayload | null {
   try {
     const payload = token.split(".")[1];
     const json = Buffer.from(payload, "base64url").toString("utf8");
-    const decoded = JSON.parse(json) as { exp?: number };
-    if (!decoded.exp) return true;
-    return decoded.exp * 1000 < Date.now();
+    return JSON.parse(json) as AccessTokenPayload;
   } catch {
-    return true;
+    return null;
   }
+}
+
+function isTokenExpired(token: string): boolean {
+  const decoded = decodeToken(token);
+  if (!decoded?.exp) return true;
+  return decoded.exp * 1000 < Date.now();
+}
+
+function isAdminRoute(pathWithoutLocale: string): boolean {
+  return (
+    pathWithoutLocale === "/admin" ||
+    pathWithoutLocale.startsWith("/admin/")
+  );
 }
 
 function redirectToLogin(request: NextRequest, locale: string) {
@@ -61,6 +77,12 @@ export async function proxy(request: NextRequest) {
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
 
   if (accessToken && !isTokenExpired(accessToken)) {
+    const payload = decodeToken(accessToken);
+
+    if (isAdminRoute(pathWithoutLocale) && payload?.role !== "ADMIN") {
+      return NextResponse.redirect(new URL(`/${locale}`, request.url));
+    }
+
     return NextResponse.next();
   }
 
@@ -108,6 +130,7 @@ export const config = {
     "/event/:path*",
     "/chat/:path*",
     "/profile/:path*",
+    "/admin/:path*",
     "/en/:path*",
     "/fr/:path*",
     "/ar/:path*",

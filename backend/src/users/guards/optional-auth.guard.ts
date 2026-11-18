@@ -6,6 +6,7 @@ import type { Request } from 'express';
 interface JwtPayload {
   sub: number;
   email: string;
+  role?: 'USER' | 'ADMIN';
 }
 
 interface RequestWithUser extends Request {

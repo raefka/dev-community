@@ -11,7 +11,8 @@
     "projects": "Projets",
     "login": "Connexion",
     "signup": "Inscription",
-    "logout": "Déconnexion"
+    "logout": "Déconnexion",
+    "admin": "Administration"
   },
   "home": {
     "badge": "Votre hub communautaire de développeurs",
@@ -542,5 +543,110 @@
     },
     "deleteSuccess": "Projet supprimé avec succès",
     "deleteFailed": "Impossible de supprimer le projet"
+  },
+  "admin": {
+    "eyebrow": "Centre de contrôle",
+    "title": "Tableau de bord admin",
+    "subtitle": "Suivez l'activité de la plateforme, gérez les membres et modérez le contenu communautaire.",
+    "loading": "Chargement du tableau de bord...",
+    "failedLoad": "Impossible de charger les données du tableau de bord",
+    "retry": "Réessayer",
+    "refresh": "Actualiser",
+    "empty": "Aucune donnée pour le moment",
+    "nav": {
+      "overview": "Vue d'ensemble",
+      "users": "Utilisateurs",
+      "projects": "Projets",
+      "events": "Événements",
+      "backToSite": "Retour au site"
+    },
+    "stats": {
+      "users": "Utilisateurs",
+      "admins": "Admins",
+      "projects": "Projets",
+      "comments": "Commentaires",
+      "events": "Événements",
+      "upcomingEvents": "à venir",
+      "bookings": "Réservations",
+      "confirmedBookings": "confirmées",
+      "channels": "Canaux",
+      "messages": "messages",
+      "analyses": "Analyses de CV",
+      "cvs": "CV",
+      "newUsers7d": "cette semaine",
+      "newProjects30d": "ce mois-ci"
+    },
+    "sections": {
+      "growth": "Croissance des 7 derniers jours",
+      "growthHint": "Nouveaux utilisateurs, projets et événements créés chaque jour.",
+      "topTechnologies": "Technologies les plus utilisées",
+      "recentUsers": "Derniers utilisateurs",
+      "recentProjects": "Derniers projets",
+      "recentEvents": "Événements récents"
+    },
+    "pagination": {
+      "previous": "Précédent",
+      "next": "Suivant",
+      "page": "Page {page} sur {total}"
+    },
+    "users": {
+      "title": "Utilisateurs",
+      "subtitle": "Recherchez des membres, promouvez des admins et supprimez des comptes.",
+      "searchPlaceholder": "Rechercher par nom ou email...",
+      "allRoles": "Tous les rôles",
+      "roleUser": "Membre",
+      "roleAdmin": "Admin",
+      "user": "Utilisateur",
+      "role": "Rôle",
+      "joined": "Inscrit le",
+      "activity": "Activité",
+      "actions": "Actions",
+      "empty": "Aucun utilisateur trouvé",
+      "you": "Vous",
+      "projects": "projets",
+      "events": "événements",
+      "bookings": "réservations",
+      "makeAdmin": "Nommer admin",
+      "makeUser": "Retirer admin",
+      "delete": "Supprimer",
+      "deleteDescription": "Supprimer {name} ? Toutes ses données seront effacées.",
+      "deleted": "Utilisateur supprimé avec succès",
+      "roleUpdated": "Rôle mis à jour avec succès",
+      "failedUpdate": "Impossible de mettre à jour le rôle",
+      "failedDelete": "Impossible de supprimer l'utilisateur"
+    },
+    "projects": {
+      "title": "Projets",
+      "subtitle": "Examinez et supprimez les projets soumis par la communauté.",
+      "searchPlaceholder": "Rechercher des projets par titre ou description...",
+      "project": "Projet",
+      "owner": "Auteur",
+      "created": "Créé le",
+      "actions": "Actions",
+      "empty": "Aucun projet trouvé",
+      "view": "Voir",
+      "delete": "Supprimer",
+      "deleteDescription": "Supprimer « {title} » ? Cette action est irréversible.",
+      "deleted": "Projet supprimé avec succès",
+      "failedDelete": "Impossible de supprimer le projet"
+    },
+    "events": {
+      "title": "Événements",
+      "subtitle": "Surveillez les événements et supprimez le contenu inapproprié.",
+      "searchPlaceholder": "Rechercher des événements par titre ou lieu...",
+      "event": "Événement",
+      "organizer": "Organisateur",
+      "start": "Début",
+      "attendees": "Participants",
+      "actions": "Actions",
+      "empty": "Aucun événement trouvé",
+      "view": "Voir",
+      "delete": "Supprimer",
+      "deleteDescription": "Supprimer « {title} » ? Cette action est irréversible.",
+      "deleted": "Événement supprimé avec succès",
+      "failedDelete": "Impossible de supprimer l'événement",
+      "online": "En ligne",
+      "inPerson": "En présentiel"
+    }
   }
 }

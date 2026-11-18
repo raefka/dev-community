@@ -11,7 +11,8 @@
     "projects": "Projects",
     "login": "Login",
     "signup": "Sign up",
-    "logout": "Logout"
+    "logout": "Logout",
+    "admin": "Admin"
   },
   "home": {
     "badge": "Your developer community hub",
@@ -542,5 +543,110 @@
     },
     "deleteSuccess": "Project deleted successfully",
     "deleteFailed": "Failed to delete project"
+  },
+  "admin": {
+    "eyebrow": "Control center",
+    "title": "Admin Dashboard",
+    "subtitle": "Monitor platform activity, manage members, and moderate community content.",
+    "loading": "Loading dashboard...",
+    "failedLoad": "Failed to load dashboard data",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "empty": "No data yet",
+    "nav": {
+      "overview": "Overview",
+      "users": "Users",
+      "projects": "Projects",
+      "events": "Events",
+      "backToSite": "Back to site"
+    },
+    "stats": {
+      "users": "Users",
+      "admins": "Admins",
+      "projects": "Projects",
+      "comments": "Comments",
+      "events": "Events",
+      "upcomingEvents": "upcoming",
+      "bookings": "Bookings",
+      "confirmedBookings": "confirmed",
+      "channels": "Channels",
+      "messages": "messages",
+      "analyses": "CV analyses",
+      "cvs": "CVs",
+      "newUsers7d": "this week",
+      "newProjects30d": "this month"
+    },
+    "sections": {
+      "growth": "Growth over the last 7 days",
+      "growthHint": "New users, projects, and events created each day.",
+      "topTechnologies": "Top technologies",
+      "recentUsers": "Newest users",
+      "recentProjects": "Latest projects",
+      "recentEvents": "Recent events"
+    },
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {total}"
+    },
+    "users": {
+      "title": "Users",
+      "subtitle": "Search members, promote admins, and remove accounts.",
+      "searchPlaceholder": "Search by name or email...",
+      "allRoles": "All roles",
+      "roleUser": "Member",
+      "roleAdmin": "Admin",
+      "user": "User",
+      "role": "Role",
+      "joined": "Joined",
+      "activity": "Activity",
+      "actions": "Actions",
+      "empty": "No users found",
+      "you": "You",
+      "projects": "projects",
+      "events": "events",
+      "bookings": "bookings",
+      "makeAdmin": "Make admin",
+      "makeUser": "Remove admin",
+      "delete": "Delete",
+      "deleteDescription": "Delete {name}? All their data will be removed.",
+      "deleted": "User deleted successfully",
+      "roleUpdated": "Role updated successfully",
+      "failedUpdate": "Failed to update role",
+      "failedDelete": "Failed to delete user"
+    },
+    "projects": {
+      "title": "Projects",
+      "subtitle": "Review and remove community project submissions.",
+      "searchPlaceholder": "Search projects by title or description...",
+      "project": "Project",
+      "owner": "Owner",
+      "created": "Created",
+      "actions": "Actions",
+      "empty": "No projects found",
+      "view": "View",
+      "delete": "Delete",
+      "deleteDescription": "Delete \"{title}\"? This action cannot be undone.",
+      "deleted": "Project deleted successfully",
+      "failedDelete": "Failed to delete project"
+    },
+    "events": {
+      "title": "Events",
+      "subtitle": "Monitor events and remove inappropriate content.",
+      "searchPlaceholder": "Search events by title or location...",
+      "event": "Event",
+      "organizer": "Organizer",
+      "start": "Starts",
+      "attendees": "Attendees",
+      "actions": "Actions",
+      "empty": "No events found",
+      "view": "View",
+      "delete": "Delete",
+      "deleteDescription": "Delete \"{title}\"? This action cannot be undone.",
+      "deleted": "Event deleted successfully",
+      "failedDelete": "Failed to delete event",
+      "online": "Online",
+      "inPerson": "In person"
+    }
   }
 }

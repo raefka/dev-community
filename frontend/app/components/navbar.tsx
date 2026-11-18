@@ -11,6 +11,7 @@ import {
 import { Menu } from "lucide-react";
 import { DesktopNavLinks, MobileNavLinks } from "./navlinks";
 import LogoutButton from "./logout-button";
+import AdminLink from "./admin-link";
 
 const Navbar = async ({ lang }: { lang: string }) => {
   if (!isLocale(lang)) {
@@ -47,12 +48,9 @@ const Navbar = async ({ lang }: { lang: string }) => {
           <DesktopNavLinks items={items} />
 
           <div className="flex items-center space-x-3">
-            <LogoutButton
-              lang={lang}
-            
-            />
+            <AdminLink lang={lang} />
 
-            
+            <LogoutButton lang={lang} />
           </div>
         </div>
 
@@ -84,11 +82,9 @@ const Navbar = async ({ lang }: { lang: string }) => {
 
                 <div className="my-3 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
 
-                <LogoutButton
-                  lang={lang}
-                />
+                <AdminLink lang={lang} />
 
-                
+                <LogoutButton lang={lang} />
               </div>
             </SheetContent>
           </Sheet>

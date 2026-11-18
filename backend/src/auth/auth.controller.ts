@@ -145,14 +145,20 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(PassportAuthGuard('google'))
   async googleAuthRedirect(@Req() req: Request, @Res() res: Response) {
-    const user = req.user as { id: number; email: string };
+    const user = req.user as {
+      id: number;
+      email: string;
+      role: 'USER' | 'ADMIN';
+    };
     const tokens = await this.authService.generateUserTokens(
       user.id,
       user.email,
+      user.role,
     );
     this.setAuthCookies(res, tokens);
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
-    return res.redirect(`${frontendUrl}/chat`);
+    const destination = user.role === 'ADMIN' ? '/admin' : '/chat';
+    return res.redirect(`${frontendUrl}${destination}`);
   }
 }
