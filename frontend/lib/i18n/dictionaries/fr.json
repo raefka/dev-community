@@ -19,37 +19,39 @@
     "heroTitle1": "Là où les développeurs",
     "heroTitleGradient": "se connectent, créent,",
     "heroTitle2": "et grandissent ensemble.",
-    "heroSubtitle": "Un seul endroit pour discuter en temps réel, découvrir et réserver des événements tech, et rester informé — sur le web ou directement depuis Telegram.",
+    "heroSubtitle": "Un seul endroit pour discuter en temps réel, découvrir et réserver des événements tech, présenter vos projets et obtenir un retour IA sur votre CV — sur le web ou directement depuis Telegram.",
     "getStarted": "Commencer",
     "exploreEvents": "Explorer les événements",
     "chips": {
       "free": "Gratuit à rejoindre",
       "chat": "Chat en temps réel",
+      "cv": "Analyse CV IA",
+      "projects": "Vitrine de projets",
       "telegram": "Bot Telegram",
       "googleSso": "Google SSO"
     },
     "stats": {
-      "realtime": {
+      "chat": {
         "value": "Temps réel",
         "label": "Chat WebSocket et notifications"
       },
-      "channels": {
-        "value": "Canaux",
-        "label": "Créez, rejoignez et quittez des sujets"
+      "events": {
+        "value": "Événements",
+        "label": "Découvrez, créez et réservez"
       },
-      "platforms": {
-        "value": "2 plateformes",
-        "label": "Application web et bot Telegram"
+      "cv": {
+        "value": "Propulsé par l'IA",
+        "label": "Analyse de CV instantanée"
       },
-      "jwt": {
-        "value": "Auth JWT",
-        "label": "Jetons d'accès + de rafraîchissement"
+      "projects": {
+        "value": "Vitrine",
+        "label": "Partagez vos projets et recevez des retours"
       }
     },
     "features": {
       "badge": "Fonctionnalités",
       "title": "Tout ce dont votre communauté a besoin pour prospérer",
-      "subtitle": "Six capacités clés, une expérience fluide — conçue pour les développeurs qui veulent se connecter, partager et livrer.",
+      "subtitle": "Huit capacités clés, une expérience fluide — conçue pour les développeurs qui veulent se connecter, partager, apprendre et livrer.",
       "items": {
         "chat": {
           "title": "Chat en temps réel",
@@ -61,9 +63,19 @@
           "description": "Découvrez des événements tech avec recherche, filtres et tri. Créez vos propres meetups, hackathons et webinaires pour la communauté.",
           "tag": "Parcourir et créer"
         },
+        "projects": {
+          "title": "Vitrine de projets",
+          "description": "Publiez vos projets GitHub avec visuels, stacks techniques et listes de fonctionnalités. Découvrez ce que les autres construisent et échangez via les commentaires.",
+          "tag": "Portfolio"
+        },
+        "cv": {
+          "title": "Analyseur de CV IA",
+          "description": "Importez votre CV et recevez une analyse IA instantanée avec score, forces, faiblesses, insights sur les compétences et recommandations personnalisées — avec un historique complet.",
+          "tag": "Propulsé par l'IA"
+        },
         "booking": {
           "title": "Réservation en un clic",
-          "description": "Réservez votre place en quelques secondes avec protection contre les doublons et limites de capacité, confirmé instantanément.",
+          "description": "Réservez votre place en quelques secondes avec protection contre les doublons et limites de capacité, confirmé instantanément par e-mail.",
           "tag": "Sensible à la capacité"
         },
         "notifications": {
@@ -83,10 +95,37 @@
         }
       }
     },
+    "spotlight": {
+      "badge": "Nouveau sur la plateforme",
+      "title": "De nouveaux outils pour faire progresser votre parcours de développeur",
+      "subtitle": "Nous avons ajouté deux façons puissantes de progresser : une analyse IA de votre CV et une vitrine pour les projets dont vous êtes fier.",
+      "cv": {
+        "eyebrow": "Analyseur de CV IA",
+        "title": "Sachez exactement ce que vaut votre CV",
+        "description": "Déposez votre CV et recevez en quelques secondes une analyse structurée — score, forces, faiblesses et prochaines étapes concrètes.",
+        "points": [
+          "Score IA instantané",
+          "Insights sur compétences et mots-clés",
+          "Historique des analyses"
+        ],
+        "cta": "Analyser mon CV"
+      },
+      "projects": {
+        "eyebrow": "Vitrine de projets",
+        "title": "Votre travail mérite un public",
+        "description": "Publiez vos projets directement depuis GitHub, ajoutez votre stack et vos fonctionnalités, puis récoltez les retours de la communauté.",
+        "points": [
+          "Publiez vos projets GitHub",
+          "Découvrez les créations de la communauté",
+          "Commentez et collaborez"
+        ],
+        "cta": "Explorer les projets"
+      }
+    },
     "howItWorks": {
       "badge": "Comment ça marche",
       "title": "Opérationnel en quelques minutes",
-      "subtitle": "De l'inscription à votre première conversation et réservation — trois étapes simples.",
+      "subtitle": "De l'inscription à votre première conversation, réservation et projet — quatre étapes simples.",
       "steps": [
         {
           "title": "Rejoignez la communauté",
@@ -95,6 +134,10 @@
         {
           "title": "Explorez et participez",
           "description": "Parcourez les événements, réservez votre place, rejoignez des canaux et commencez à discuter en temps réel."
+        },
+        {
+          "title": "Présentez et analysez",
+          "description": "Publiez vos projets et obtenez un retour IA sur votre CV."
         },
         {
           "title": "Restez connecté",

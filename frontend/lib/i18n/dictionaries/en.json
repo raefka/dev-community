@@ -19,37 +19,39 @@
     "heroTitle1": "Where developers",
     "heroTitleGradient": "connect, build,",
     "heroTitle2": "and grow together.",
-    "heroSubtitle": "One place to chat in real time, discover and book tech events, and stay in the loop — on the web or straight from your Telegram.",
+    "heroSubtitle": "One place to chat in real time, discover and book tech events, showcase your projects, and get AI-powered feedback on your CV — on the web or straight from Telegram.",
     "getStarted": "Get Started",
     "exploreEvents": "Explore Events",
     "chips": {
       "free": "Free to join",
       "chat": "Real-time chat",
+      "cv": "AI CV review",
+      "projects": "Project showcase",
       "telegram": "Telegram bot",
       "googleSso": "Google SSO"
     },
     "stats": {
-      "realtime": {
+      "chat": {
         "value": "Real-time",
         "label": "WebSocket chat & notifications"
       },
-      "channels": {
-        "value": "Channels",
-        "label": "Create, join & leave topics"
+      "events": {
+        "value": "Events",
+        "label": "Discover, create & book meetups"
       },
-      "platforms": {
-        "value": "2 platforms",
-        "label": "Web app & Telegram bot"
+      "cv": {
+        "value": "AI-powered",
+        "label": "Instant CV analysis & history"
       },
-      "jwt": {
-        "value": "JWT auth",
-        "label": "Access + refresh tokens"
+      "projects": {
+        "value": "Showcase",
+        "label": "Share projects & get feedback"
       }
     },
     "features": {
       "badge": "Features",
       "title": "Everything your community needs to thrive",
-      "subtitle": "Six core capabilities, one seamless experience — designed for developers who want to connect, share, and ship.",
+      "subtitle": "Eight core capabilities, one seamless experience — designed for developers who want to connect, share, learn, and ship.",
       "items": {
         "chat": {
           "title": "Real-Time Chat",
@@ -61,9 +63,19 @@
           "description": "Discover tech events with search, filters, and sorting. Create your own meetups, hackathons, and webinars for the community.",
           "tag": "Browse & create"
         },
+        "projects": {
+          "title": "Project Showcase",
+          "description": "Publish your GitHub projects with covers, tech stacks, and feature lists. Explore what others are building and join the conversation through comments.",
+          "tag": "Portfolio"
+        },
+        "cv": {
+          "title": "AI CV Analyzer",
+          "description": "Upload your CV and get an instant AI review with a score, strengths, weaknesses, skill insights, and tailored recommendations — plus a full history.",
+          "tag": "AI-powered"
+        },
         "booking": {
           "title": "One-Click Booking",
-          "description": "Reserve your spot in seconds with duplicate-booking protection and participant capacity limits, confirmed instantly.",
+          "description": "Reserve your spot in seconds with duplicate-booking protection and participant capacity limits, confirmed instantly by email.",
           "tag": "Capacity aware"
         },
         "notifications": {
@@ -83,10 +95,37 @@
         }
       }
     },
+    "spotlight": {
+      "badge": "New on the platform",
+      "title": "Fresh tools to level up your developer journey",
+      "subtitle": "We've added two powerful new ways to grow: get an AI review of your CV and show off the projects you're proud of.",
+      "cv": {
+        "eyebrow": "AI CV Analyzer",
+        "title": "Know exactly how your CV performs",
+        "description": "Drop in your CV and receive a structured analysis in seconds — scoring, strengths, weaknesses, and concrete next steps.",
+        "points": [
+          "Instant AI scoring",
+          "Skill & keyword insights",
+          "Saved analysis history"
+        ],
+        "cta": "Analyze my CV"
+      },
+      "projects": {
+        "eyebrow": "Project Showcase",
+        "title": "Your work deserves an audience",
+        "description": "Publish projects straight from GitHub, add your stack and features, then collect feedback from the community.",
+        "points": [
+          "Publish GitHub projects",
+          "Discover community builds",
+          "Comment & collaborate"
+        ],
+        "cta": "Explore projects"
+      }
+    },
     "howItWorks": {
       "badge": "How it works",
       "title": "Up and running in minutes",
-      "subtitle": "From signup to your first conversation and booking — three simple steps.",
+      "subtitle": "From signup to your first conversation, booking, and project — four simple steps.",
       "steps": [
         {
           "title": "Join the community",
@@ -95,6 +134,10 @@
         {
           "title": "Explore & engage",
           "description": "Browse events, book your seat, join channels, and start chatting in real time."
+        },
+        {
+          "title": "Showcase & analyze",
+          "description": "Publish your projects and get AI-powered feedback on your CV."
         },
         {
           "title": "Stay connected",
