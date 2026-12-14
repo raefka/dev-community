@@ -1,165 +1,119 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Dev Community — Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS REST + WebSocket API for the Dev Community platform, backed by PostgreSQL via Prisma.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Modules
 
-## Description
+| Module | Responsibility |
+| ------ | -------------- |
+| `auth` | Signup/login, JWT cookies with refresh rotation, Google OAuth, socket token verification |
+| `users` | User profiles, update/delete, `AuthGuard` / `AdminGuard` / `OptionalAuthGuard` |
+| `events` | Events CRUD (create, list, detail, update, delete) |
+| `booking` | Event bookings with transactional seat-capacity enforcement |
+| `projects` | Project showcase and comments |
+| `channels` / `chat` | Chat channels/membership and Socket.IO chat gateway |
+| `notifications` | Persisted notifications, REST endpoints, and Socket.IO notification gateway |
+| `cv` / `ai` | PDF CV upload + parsing and Gemini-powered structured analysis with history |
+| `telegram` | Telegram bot for account linking and querying profile/events/bookings/notifications |
+| `admin` | Dashboard stats and admin management of users, events, and projects |
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Environment variables
 
-## Project setup
+Create `backend/.env` (never commit it):
 
-```bash
-$ npm install
+```env
+# Database
+DATABASE_URL=postgresql://user:password@localhost:5432/dev_community
+PORT=4000
+
+# JWT (required)
+JWT_SECRET=your-secret
+JWT_REFRESH_SECRET=your-refresh-secret
+JWT_ACCESS_EXPIRES_IN=1h
+JWT_REFRESH_EXPIRES_IN=7d
+
+# URLs
+FRONTEND_URL=http://localhost:3000
+BACKEND_URL=http://localhost:4000
+
+# Cookies (optional)
+COOKIE_SECURE=false
+COOKIE_SAMESITE=lax
+COOKIE_DOMAIN=
+
+# Google OAuth (optional)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_CALLBACK_URL=http://localhost:4000/auth/google/callback
+
+# AI / CV analysis
+GOOGLE_API_KEY=
+GOOGLE_AI_MODEL=gemini-2.0-flash
+
+# Telegram bot (optional)
+TELEGRAM_BOT_TOKEN=
 ```
 
-## Compile and run the project
+## Setup
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
+npx prisma migrate deploy   # apply migrations to the database
+npm run start:dev           # http://localhost:4000
 ```
 
-## Run tests
+WebSocket gateways listen on separate ports: chat on `3002` and notifications on `5002`.
+
+## Scripts
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run start          # start the app
+npm run start:dev      # watch mode
+npm run start:debug    # debug + watch
+npm run start:prod     # run compiled build (node dist/main)
+npm run build          # compile with Nest
+npm run format         # format with Prettier
+npm run lint           # lint (auto-fix)
+npm run test           # unit tests
+npm run test:watch     # unit tests in watch mode
+npm run test:cov       # coverage
+npm run test:e2e       # e2e tests
+npm run make:admin -- user@example.com   # promote a user to ADMIN
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Seed notifications for existing events/bookings:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npx ts-node prisma/seed-notifications.ts
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## API overview
 
-## Resources
+All routes are rooted at `http://localhost:4000`. JWT access tokens are read from the `access_token` HttpOnly cookie (set by `/auth/login`, `/auth/signup`, or `/auth/refresh`).
 
-Check out a few resources that may come in handy when working with NestJS:
+- **Auth**: `POST /auth/signup`, `POST /auth/login`, `POST /auth/refresh`, `GET /auth/me`, `POST /auth/logout`, `GET /auth/google`, `GET /auth/google/callback`
+- **Users** (auth): `GET /users`, `GET /users/:id`, `PATCH /users/:id`, `DELETE /users/:id`
+- **Events**: `POST /events`, `GET /events`, `GET /events/:id`, `PATCH /events/:id`, `DELETE /events/:id`
+- **Booking**: `POST /booking`, `GET /booking`, `GET /booking/:id`, `PATCH /booking/:id`, `DELETE /booking/:id`
+- **Projects**: `GET /projects`, `GET /projects/:id`, `POST /projects`, `PATCH /projects/:id`, `DELETE /projects/:id`, `POST /projects/:id/comments`, `DELETE /projects/:id/comments/:commentId`
+- **Channels**: `POST /channels`, `GET /channels`, `GET /channels/:id`, `PATCH /channels/:id`, `DELETE /channels/:id`, `POST /channels/:channelId/join`, `POST /channels/:channelId/leave`, `GET /channels/:channelId/messages`
+- **Notifications** (auth): `GET /notifications`, `GET /notifications/unread/count`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`
+- **CV** (auth): `POST /cv/analyze`, `GET /cv/analyses`, `GET /cv/analyses/:id`
+- **Telegram** (auth): `POST /telegram/link-token`
+- **Admin** (auth + admin): `GET /admin/stats`, `GET /admin/users`, `PATCH /admin/users/:id/role`, `DELETE /admin/users/:id`, `GET /admin/projects`, `DELETE /admin/projects/:id`, `GET /admin/events`, `DELETE /admin/events/:id`
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## WebSocket events
 
-## Support
+- **Chat** (`ws://localhost:3002`): client emits `join-channel`, `leave-channel`, `send-message`; server emits `connected`, `joined-channel`, `user-online`, `user-offline`, `new-message`, `error`.
+- **Notifications** (`ws://localhost:5002`): server emits `notifications:count` and `notification`. Both gateways authenticate using the auth cookies/JWT.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Database
 
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
-
-## Stripe payments for paid events
-
-Paid events (`Events.price > 0`) go through Stripe Checkout; free events
-(`price == 0`) create a `Booking` directly. Both share a single `Booking`
-model — a `Payment` row (with the price snapshotted at purchase time) is only
-created for paid bookings. On payment, the `Booking` transitions
-`PENDING → CONFIRMED`; on timeout/failure it becomes `EXPIRED` and frees the
-held capacity; on refund it becomes `CANCELLED`.
-
-### Required env vars
-
-Add these to `backend/.env` (never commit them):
+The Prisma schema lives in `prisma/schema.prisma` and uses PostgreSQL. Models: `User`, `Events`, `Booking`, `Project`, `ProjectComment`, `Channel`, `ChannelMember`, `Message`, `Notification`, `Cv`, `CvAnalysis`, `RefreshToken`.
 
 ```bash
-STRIPE_SECRET_KEY=sk_test_xxx
-STRIPE_WEBHOOK_SECRET=whsec_xxx
+npx prisma generate          # regenerate the Prisma client
+npx prisma migrate dev       # create/apply migrations in development
+npx prisma migrate deploy    # apply migrations in production
+npx prisma studio            # inspect data
 ```
-
-Optional tuning:
-
-```bash
-# How long a reservation seat is held (default 30). Also used as the Stripe
-# Checkout session `expires_at` window.
-BOOKING_RESERVATION_WINDOW_MINUTES=30
-
-# How often the cleanup job scans for abandoned PENDING bookings (default 5).
-CLEANUP_INTERVAL_MINUTES=5
-```
-
-### Webhook setup (local development)
-
-1. Start the backend normally (`npm run start:dev`).
-2. Forward Stripe events to the local backend with the Stripe CLI:
-
-   ```bash
-   stripe listen --forward-to localhost:4000/webhooks/stripe
-   ```
-
-   Copy the printed `whsec_...` secret into `STRIPE_WEBHOOK_SECRET`.
-3. Trigger events to exercise the flow:
-
-   ```bash
-   stripe trigger checkout.session.completed
-   stripe trigger checkout.session.expired
-   stripe trigger payment_intent.payment_failed
-   stripe trigger charge.refunded
-   ```
-
-   The `checkout.session.completed` / `checkout.session.expired` events are
-   matched by `Payment.stripeCheckoutSessionId`; `payment_intent.payment_failed`
-   and `charge.refunded` are matched via the `bookingId` metadata copied onto the
-   Payment Intent. Webhook delivery is idempotent — the payment/booking status
-   is checked before updates, so duplicate deliveries are no-ops.
-
-The webhook route (`POST /webhooks/stripe`) reads the **raw** request body for
-signature verification; it is excluded from the global JSON body parser in
-`src/main.ts`. Do not wrap it in any additional body-parsing middleware.
-
-### API
-
-- `POST /booking` `{ userId, eventId }` — free events return the
-  `Booking` (status `CONFIRMED`); paid events return
-  `{ booking, checkoutUrl }` to redirect the client to Stripe Checkout.
-- `GET /booking/status/:id` — returns `{ status, paymentStatus, checkoutSessionId }`
-  so the frontend can poll after the Stripe redirect in case the webhook is slow.
-- `POST /webhooks/stripe` — Stripe webhook (raw body, verified signature).

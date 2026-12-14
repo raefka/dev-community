@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dev Community — Frontend
 
-## Getting Started
+Next.js 16 (App Router) + React 19 + Tailwind CSS v4 frontend for the Dev Community platform.
 
-First, run the development server:
+## Features
+
+- Localized routes under `/en`, `/fr`, and `/ar` with a language switcher and RTL support for Arabic.
+- Auth pages (login/signup + Google sign-in) with Zustand stores and HttpOnly cookie sessions.
+- Events listing/detail, event creation & editing with Cloudinary image upload, and seat booking with confirmation email (Resend).
+- Projects listing/detail with project creation/editing and comments.
+- Real-time chat (Socket.IO) and in-app notifications.
+- CV analyzer with upload, score/skills/strengths/weaknesses/recommendations views, and analysis history.
+- Admin dashboard for stats, users, events, and projects.
+- Route protection via `proxy.ts`: redirects to the default locale, guards protected routes, refreshes expired access tokens, and restricts `/admin` to admins.
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev      # development server
+npm run build    # production build
+npm run start    # serve production build
+npm run lint     # run ESLint
+```
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+Create `frontend/.env` (never commit it). All values have sensible localhost defaults where applicable:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```env
+# Backend used by proxy.ts for token refresh (server-side)
+BACKEND_URL=http://localhost:4000
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# API & WebSocket endpoints exposed to the browser (defaults shown)
+NEXT_PUBLIC_API_URL=http://localhost:4000
+NEXT_PUBLIC_CHAT_WS_URL=http://localhost:3002
+NEXT_PUBLIC_NOTIFICATIONS_WS_URL=http://localhost:5002
 
-## Deploy on Vercel
+# Cookie domain when frontend/backend share a parent domain (optional)
+COOKIE_DOMAIN=
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# Cloudinary upload widget (event/project images)
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
+NEXT_PUBLIC_CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Resend email (booking confirmation)
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=onboarding@resend.dev
+```
+
+## Structure
+
+```
+app/
+  [lang]/                # Localized routes
+    (auth)/login|signup
+    (pages)/             # events, projects, chat, cv, profile, admin, addevent, addproject, ...
+  api/send-booking-email # Resend email route handler
+  components/            # App-level components (navbar, notifications, toast, auth provider)
+components/ui/           # Shared UI primitives (Tailwind/shadcn-style)
+features/                # Feature modules with components, hooks, services, types
+lib/                     # API client, i18n dictionaries/providers
+store/                   # Zustand auth & user stores
+proxy.ts                 # Next.js proxy: locale routing, auth/admin guards, token refresh
+```
+
+## Notes
+
+- API requests go through `lib/api.ts`, which transparently refreshes the access token on `401` and retries once.
+- The auth cookies (`access_token`, `refresh_token`) are HttpOnly and managed by the backend; the frontend only reads/forwards them in `proxy.ts`.
